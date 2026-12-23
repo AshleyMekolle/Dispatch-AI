@@ -9,7 +9,7 @@ export default async function HistoryPage() {
     <div className="mx-auto max-w-6xl px-8 py-8">
       <PageHeader
         title="History"
-        subtitle="A complete record of every workflow Dispatch has executed."
+        subtitle="Every run in your workspace, newest first."
       />
       <HistoryView executions={executions} />
     </div>

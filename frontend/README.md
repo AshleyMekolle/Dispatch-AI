@@ -1,36 +1,25 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Dispatch frontend
 
-## Getting Started
-
-First, run the development server:
+Next.js 15 (App Router), React 19, TypeScript and Tailwind CSS v4.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+echo "BACKEND_URL=http://127.0.0.1:8000" > .env.local   # where the FastAPI backend runs
+npm run dev                                            # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Useful pages:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `/` the home page, `/case-study`, `/privacy`, `/terms`
+- `/demo` a walkthrough with sample data. It needs no backend and sends nothing.
+- `/login`, `/signup` and the signed-in app (`/dashboard`, `/automations`, `/history` and more).
+  These need the backend running.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Browser requests go to `/api/backend/*`, a route handler that adds the session
+token from an httpOnly cookie and forwards to the API, so tokens never reach
+browser JavaScript. `src/middleware.ts` refreshes the session when it expires.
 
-## Learn More
+Set `SITE_URL` in production so the social preview image uses the right address
+(on Vercel it is picked up automatically).
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Checks: `npm run lint` and `npm run build` (the build type-checks).

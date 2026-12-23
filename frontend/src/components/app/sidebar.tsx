@@ -10,7 +10,6 @@ import {
   History,
   Blocks,
   BarChart3,
-  CreditCard,
   Settings,
   Plus,
   ChevronsUpDown,
@@ -30,7 +29,6 @@ const NAV = [
 ];
 
 const NAV_SECONDARY = [
-  { label: "Billing", href: "/billing", icon: CreditCard },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
 

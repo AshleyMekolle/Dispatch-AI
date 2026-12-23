@@ -8,7 +8,6 @@ const PROTECTED_PREFIXES = [
   "/history",
   "/integrations",
   "/analytics",
-  "/billing",
   "/settings",
 ];
 const AUTH_PAGES = ["/login", "/signup"];
@@ -97,7 +96,6 @@ export const config = {
     "/history/:path*",
     "/integrations/:path*",
     "/analytics/:path*",
-    "/billing/:path*",
     "/settings/:path*",
     "/login",
     "/signup",

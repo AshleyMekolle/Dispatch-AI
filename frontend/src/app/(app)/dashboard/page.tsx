@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { ACTIONS } from "@/components/app/workspace/action-registry";
 import { Badge, Button, Card, StatusDot } from "@/components/ui";
 import { AppIcon } from "@/components/app-icon";
+import { INTEGRATIONS } from "@/lib/data";
 import { getExecutionsServer, getWorkflowsServer } from "@/lib/server-api";
 import { getSession } from "@/lib/session";
 
@@ -51,7 +52,7 @@ export default async function DashboardPage() {
 
   const stats = [
     { label: "Automations created", value: String(workflows.length), icon: ListChecks },
-    { label: "Executions run", value: String(executions.length), icon: Zap },
+    { label: "Runs", value: String(executions.length), icon: Zap },
     { label: "Success rate", value: successRate, icon: CheckCircle2 },
   ];
 
@@ -59,7 +60,7 @@ export default async function DashboardPage() {
     <div className="mx-auto max-w-6xl px-8 py-8">
       <PageHeader
         title={`${greeting(now.getHours())}, ${firstName}`}
-        subtitle={`${dateLabel} · Here's what Dispatch has been up to.`}
+        subtitle={`${dateLabel}. A summary of your workspace.`}
         actions={
           <Button href="/automations">
             <Plus className="size-4" />
@@ -86,7 +87,7 @@ export default async function DashboardPage() {
         <Card className="lg:col-span-2">
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <h2 className="text-[15px] font-semibold tracking-tight text-ink">
-              Recent executions
+              Recent runs
             </h2>
             <Link
               href="/automations"
@@ -98,7 +99,7 @@ export default async function DashboardPage() {
           </div>
           {executions.length === 0 ? (
             <p className="px-5 py-8 text-center text-[13.5px] text-faint">
-              No executions yet — create your first automation to see it here.
+              No runs yet. Create your first automation to see it here.
             </p>
           ) : (
             <div className="divide-y divide-line/70">
@@ -126,23 +127,28 @@ export default async function DashboardPage() {
         <div className="space-y-5">
           <Card className="p-5">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-[15px] font-semibold tracking-tight text-ink">
-                Supported apps
-              </h2>
+              <h2 className="text-[15px] font-semibold tracking-tight text-ink">Apps</h2>
               <Link
                 href="/integrations"
                 className="text-[13px] font-medium text-muted transition-colors hover:text-ink"
               >
-                View
+                Manage
               </Link>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {ACTIONS.map((a) => (
-                <AppIcon key={a.type} app={a.app} size="md" />
+            <ul className="space-y-3">
+              {INTEGRATIONS.filter((i) => i.status !== "planned").map((i) => (
+                <li key={i.app} className="flex items-center gap-3">
+                  <AppIcon app={i.app} size="sm" />
+                  <span className="flex-1 text-[13.5px] font-medium text-ink">{i.app}</span>
+                  <Badge tone={i.status === "available" ? "success" : "pending"}>
+                    {i.status === "available" ? "Runs for real" : "Simulated"}
+                  </Badge>
+                </li>
               ))}
-            </div>
-            <p className="mt-3.5 text-xs text-faint">
-              Real connections are coming soon — automations run in simulated mode for now.
+            </ul>
+            <p className="mt-3.5 text-xs leading-relaxed text-faint">
+              Gmail sends real email once you connect your account. Calendar and Notion runs
+              are simulated and change nothing in those apps.
             </p>
           </Card>
 
@@ -155,7 +161,7 @@ export default async function DashboardPage() {
             </div>
             {workflows.length === 0 ? (
               <p className="text-[13px] leading-relaxed text-faint">
-                Nothing created yet — start one from the button above.
+                Nothing created yet. Start one with the button above.
               </p>
             ) : (
               <div className="space-y-3.5">

@@ -207,3 +207,43 @@ async def test_list_executions_after_run(client: AsyncClient) -> None:
     assert len(body) == 1
     assert body[0]["workflow_id"] == workflow_id
     assert body[0]["status"] == "SUCCESS"
+
+
+async def _run_notion_workflow(client: AsyncClient, headers: dict[str, str]) -> None:
+    create = await client.post(
+        "/api/v1/workflows",
+        headers=headers,
+        json={
+            "action_type": "create_notion_page",
+            "params": {"title": "Notes", "content": "Some content."},
+        },
+    )
+    workflow_id = create.json()["id"]
+    await client.post(f"/api/v1/workflows/{workflow_id}/approve", headers=headers)
+    await client.post(f"/api/v1/workflows/{workflow_id}/executions", headers=headers)
+
+
+async def test_list_executions_respects_limit(client: AsyncClient) -> None:
+    headers = await _auth_headers(client)
+    for _ in range(3):
+        await _run_notion_workflow(client, headers)
+
+    default = await client.get("/api/v1/workflows/executions", headers=headers)
+    assert len(default.json()) == 3
+
+    limited = await client.get("/api/v1/workflows/executions?limit=2", headers=headers)
+    assert limited.status_code == 200
+    assert len(limited.json()) == 2
+
+    too_big = await client.get("/api/v1/workflows/executions?limit=501", headers=headers)
+    assert too_big.status_code == 422
+
+
+async def test_list_workflows_respects_limit(client: AsyncClient) -> None:
+    headers = await _auth_headers(client)
+    for _ in range(3):
+        await _run_notion_workflow(client, headers)
+
+    limited = await client.get("/api/v1/workflows?limit=2", headers=headers)
+    assert limited.status_code == 200
+    assert len(limited.json()) == 2

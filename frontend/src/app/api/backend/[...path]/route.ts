@@ -5,7 +5,7 @@ const NO_BODY_METHODS = new Set(["GET", "HEAD", "DELETE"]);
 
 async function proxy(request: NextRequest, path: string[]) {
   const accessToken = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
-  const url = backendUrl(`/api/v1/${path.join("/")}`);
+  const url = backendUrl(`/api/v1/${path.join("/")}${request.nextUrl.search}`);
 
   const headers: HeadersInit = {};
   // Preserve the caller's Content-Type as-is (e.g. "multipart/form-data;

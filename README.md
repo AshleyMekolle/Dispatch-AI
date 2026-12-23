@@ -1,69 +1,78 @@
 # Dispatch
 
-AI-assisted workflow automation. Describe business work in plain English —
-Dispatch generates a structured plan, waits for your approval, executes each
-step across your business apps, and records every state transition.
+A workflow automation project for small businesses, designed and built by
+[Mekolle Ashley](https://portfolio-zeta-nine-4lg1fq4hy0.vercel.app/).
 
-**The AI only writes the plan. The workflow engine is the product**: approval
-gates, a persisted step lifecycle, retries, cancellation, and a searchable
-execution history are all deterministic engineering.
+You choose a task, fill in a short form, review the plan, and approve it.
+Nothing runs until you approve, and the backend enforces that, not just the
+interface.
+
+## What works today
+
+- Sign up, sign in, workspaces, rotating refresh tokens
+- Create, review and approve an automation, then run it, with every run recorded
+- **Gmail** (real): connect an account with Google OAuth, send one email, or send
+  a personalised email to everyone in an uploaded CSV or Excel file, with a
+  result for each recipient
+- Run history, dashboard and analytics built from stored executions
+
+## What is simulated or not built
+
+- **Google Calendar and Notion** actions can be created and approved, but their
+  run step is simulated (the result says so). No real API calls are made.
+- **Plain-English input** is not built yet. Today you pick an action and fill a
+  form. There is no AI model in the project.
+- Multi-step plans, retries, cancellation and a background worker are not built.
+  Each automation is one step and runs inside the request.
+- No other integrations exist (Slack, HubSpot and so on are not built).
 
 ## Repository layout
 
 ```
 dispatch/
-├── frontend/   Next.js 15 + React 19 + Tailwind v4 (product UI)
-├── backend/    FastAPI + SQLAlchemy + Pydantic v2 (API + domain)
-├── worker/     Background execution entrypoint (ARQ) — Milestone 5
-├── shared/     Cross-runtime artifacts (generated API types)
-├── docs/       Architecture, ADRs, ERD, sequence diagrams
-├── scripts/    Developer tooling
-└── .github/    CI (lint, format, types, tests, build)
+├── frontend/   Next.js 15, React 19, TypeScript, Tailwind v4
+├── backend/    FastAPI, SQLAlchemy 2 (async), Pydantic v2, Alembic
+├── docs/       Architecture and decision records
+├── worker/     Placeholder, not implemented
+├── shared/     Placeholder
+└── .github/    CI: ruff, pytest, eslint, next build
 ```
 
-## Quickstart
+## Run it locally
 
 Prerequisites: Node 22+, Python 3.13+, Docker.
 
 ```bash
-# Infrastructure (PostgreSQL 17 + Redis 8)
 docker compose up -d postgres redis
 
-# Backend
 cd backend
 python -m venv .venv && source .venv/bin/activate   # .venv\Scripts\activate on Windows
 pip install -e . --group dev
 cp .env.example .env
-uvicorn app.main:create_app --factory --reload                        # http://localhost:8000/docs
+alembic upgrade head
+uvicorn app.main:create_app --factory --reload      # http://localhost:8000/docs
 
-# Frontend
-cd frontend
+cd ../frontend
 npm install
-npm run dev                                          # http://localhost:3000
+echo "BACKEND_URL=http://127.0.0.1:8000" > .env.local
+npm run dev                                         # http://localhost:3000
 ```
 
-## Development commands
+Gmail sending needs a Google Cloud OAuth client. Set
+`DISPATCH_GOOGLE_OAUTH_CLIENT_ID`, `DISPATCH_GOOGLE_OAUTH_CLIENT_SECRET` and
+`DISPATCH_GOOGLE_OAUTH_REDIRECT_URI` in `backend/.env` (see `.env.example`).
+Without them everything else still works, and Gmail actions fail with a clear
+"not connected" message. The `/demo` page needs no backend at all.
 
-| Task            | Backend (`backend/`)      | Frontend (`frontend/`) |
-| --------------- | ------------------------- | ---------------------- |
-| Run dev server  | `uvicorn app.main:create_app --factory --reload` | `npm run dev`    |
-| Tests           | `pytest`                  | `npm test` *(M7)*      |
-| Lint            | `ruff check .`            | `npm run lint`         |
-| Format          | `ruff format .`           | `npx prettier -w .`    |
+## Checks
+
+| Task   | Backend (`backend/`)                          | Frontend (`frontend/`)       |
+| ------ | --------------------------------------------- | ---------------------------- |
+| Tests  | `pytest` (Google APIs are mocked)             | none yet                     |
+| Lint   | `ruff check .` and `ruff format --check .`    | `npm run lint`               |
+| Build  | `alembic upgrade head`                        | `npm run build` (type check) |
 
 ## Documentation
 
-- [Architecture & decision records](docs/architecture.md)
+- [Architecture and decision records](docs/architecture.md)
 - API reference: interactive OpenAPI docs at `/docs` when the backend runs
-
-## Status
-
-Built milestone-by-milestone; each milestone lands green (lint + tests + build).
-
-- [x] **M1** — Monorepo, FastAPI foundation (config validation, structured logging, request correlation, health probes), Docker Compose, CI
-- [ ] **M2** — Data layer: SQLAlchemy models, Alembic migrations, repositories
-- [ ] **M3** — Auth: JWT + rotating refresh tokens, rate limiting
-- [ ] **M4** — AI plan generation (strict Pydantic validation) + workflow API
-- [ ] **M5** — Execution engine: ARQ worker, step lifecycle, integration adapters (Drive, Gmail, Slack)
-- [ ] **M6** — Frontend integration: React Query, real APIs end-to-end
-- [ ] **M7** — Test hardening (80%+ backend coverage, Playwright E2E), full docs

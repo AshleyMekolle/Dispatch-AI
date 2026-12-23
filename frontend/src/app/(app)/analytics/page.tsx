@@ -20,7 +20,7 @@ export default async function AnalyticsPage() {
 
   const stats = [
     { label: "Automations created", value: String(workflows.length), icon: ListChecks },
-    { label: "Executions run", value: String(executions.length), icon: Zap },
+    { label: "Runs", value: String(executions.length), icon: Zap },
     { label: "Success rate", value: successRate, icon: CheckCircle2 },
   ];
 
@@ -50,7 +50,7 @@ export default async function AnalyticsPage() {
     <div className="mx-auto max-w-6xl px-8 py-8">
       <PageHeader
         title="Analytics"
-        subtitle="How much work Dispatch is taking off your team's plate."
+        subtitle="What has run in your workspace."
       />
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -71,13 +71,13 @@ export default async function AnalyticsPage() {
         <Card className="p-6 lg:col-span-3">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="text-[15px] font-semibold tracking-tight text-ink">
-              Executions per day
+              Runs per day
             </h2>
             <span className="text-xs text-faint">Last {DAYS} days</span>
           </div>
           {executions.length === 0 ? (
             <p className="py-14 text-center text-[13.5px] text-faint">
-              No executions yet — run an automation to see activity here.
+              No runs yet. Run an automation to see activity here.
             </p>
           ) : (
             <>

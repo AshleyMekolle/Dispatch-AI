@@ -84,7 +84,7 @@ class Settings(BaseSettings):
     # Ordered newest-first. Encryption always uses the first key; decryption
     # tries each in turn, which is what makes key rotation possible: prepend
     # a new key, redeploy, and old ciphertext still decrypts. See
-    # app/core/crypto.py and docs/adr/0008-encrypted-credentials.md.
+    # app/core/crypto.py and docs/architecture.md, ADR-008.
     encryption_keys: list[str] = Field(
         default=[_INSECURE_DEFAULT_ENCRYPTION_KEY],
         description="Fernet keys for encrypting OAuth credentials at rest, newest first.",

@@ -1,4 +1,4 @@
-"""Creating, reviewing, approving, and (simulated) running workflows."""
+"""Creating, reviewing, approving, and running workflows."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -144,10 +144,11 @@ async def create_workflow(
 
 @router.get("", response_model=list[WorkflowSummary])
 async def list_workflows(
+    limit: int = Query(50, ge=1, le=500),
     user: User = Depends(get_current_user),
     service: WorkflowService = Depends(get_workflow_service),
 ) -> list[WorkflowSummary]:
-    pairs = await service.list_for_user(user)
+    pairs = await service.list_for_user(user, limit=limit)
     summaries = []
     for workflow, version in pairs:
         step = version.steps[0] if version.steps else None
@@ -166,10 +167,11 @@ async def list_workflows(
 
 @router.get("/executions", response_model=list[ExecutionSummary])
 async def list_executions(
+    limit: int = Query(10, ge=1, le=500),
     user: User = Depends(get_current_user),
     service: WorkflowService = Depends(get_workflow_service),
 ) -> list[ExecutionSummary]:
-    triples = await service.list_recent_executions_for_user(user)
+    triples = await service.list_recent_executions_for_user(user, limit=limit)
     summaries = []
     for execution, workflow, version in triples:
         step = version.steps[0] if version.steps else None

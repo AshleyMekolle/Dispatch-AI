@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { ShieldCheck, Sparkles } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { LogoMark } from "@/components/logo";
 import { approveWorkflow, executeWorkflow, type Execution, type Workflow } from "@/lib/api";
 import { ActionForm } from "./workspace/action-form";
@@ -15,9 +15,6 @@ import {
   type Phase,
   type UiStepStatus,
 } from "./workspace/execution-panel";
-import { GlowOrb } from "./workspace/glow-orb";
-import { PromptBar } from "./workspace/prompt-bar";
-import { TypewriterHeadline } from "./workspace/typewriter-headline";
 
 export function Workspace() {
   const [phase, setPhase] = useState<Phase>("picker");
@@ -112,17 +109,17 @@ export function Workspace() {
     phase === "review" || phase === "approved" || phase === "running" || phase === "done";
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full flex-col lg:flex-row">
       {phase === "picker" ? (
         <div className="quiet-scroll flex min-w-0 flex-1 flex-col items-center justify-center overflow-y-auto bg-surface px-6 py-12">
-          <GlowOrb />
-          <div className="mt-2 max-w-xl text-center">
-            <TypewriterHeadline />
-          </div>
-          <div className="mt-8 w-full max-w-xl">
-            <PromptBar />
-          </div>
-          <div className="mt-12 w-full max-w-2xl">
+          <LogoMark className="size-12" />
+          <h1 className="mt-5 max-w-xl text-center text-[26px] font-semibold tracking-tight text-ink md:text-[30px]">
+            What do you want to get done?
+          </h1>
+          <p className="mt-2 max-w-md text-center text-[14.5px] leading-relaxed text-muted">
+            Choose a task. You will see exactly what will happen before anything runs.
+          </p>
+          <div className="mt-10 w-full max-w-2xl">
             <ActionPicker onPick={handlePick} />
           </div>
           {error && (
@@ -133,14 +130,15 @@ export function Workspace() {
         </div>
       ) : (
         <>
-          <div className="flex min-w-0 flex-1 flex-col bg-surface">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
             <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-6">
               <p className="text-sm font-semibold tracking-tight text-ink">
                 {workflow ? workflow.title : "New automation"}
               </p>
               <span className="inline-flex items-center gap-1.5 text-xs text-faint">
-                <ShieldCheck className="size-3.5" />
-                Approval required before execution
+                <ShieldCheck className="size-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Approval required before anything runs</span>
+                <span className="sm:hidden">Approval required</span>
               </span>
             </div>
 
@@ -152,16 +150,15 @@ export function Workspace() {
                     <div className="rounded-2xl rounded-tl-md border border-line bg-canvas/70 px-4 py-3 text-[14px] leading-relaxed text-ink">
                       {phase === "form" &&
                         activeAction &&
-                        `${activeAction.label} — fill in the details below.`}
+                        `${activeAction.label}. Fill in the details below.`}
                       {showPlanReadyMessage &&
                         activeAction &&
-                        `I've prepared your plan for "${activeAction.label}." Review it in the panel on the right — nothing runs until you approve.`}
+                        `Your plan for "${activeAction.label}" is ready. Check it in the plan panel. Nothing runs until you approve.`}
                     </div>
                     {phase === "form" && (
-                      <div className="flex items-center gap-2 px-1 text-xs text-faint">
-                        <Sparkles className="size-3.5 text-accent" />
-                        This becomes a real, persisted automation once submitted.
-                      </div>
+                      <p className="px-1 text-xs text-faint">
+                        Submitting saves a draft plan. It does not run yet.
+                      </p>
                     )}
                   </div>
                 </div>
@@ -209,7 +206,7 @@ export function Workspace() {
                               className={`font-semibold ${failed > 0 ? "text-danger" : "text-success"}`}
                             >
                               {failed > 0
-                                ? `Completed ${succeeded} of ${execution.steps.length} actions — ${failed} failed.`
+                                ? `Completed ${succeeded} of ${execution.steps.length} actions, ${failed} failed.`
                                 : `Completed ${execution.steps.length} of ${execution.steps.length} actions.`}
                             </span>{" "}
                             {summarizeStepResult(
@@ -235,6 +232,7 @@ export function Workspace() {
           </div>
 
           <ExecutionPanel
+            className={workflow ? "max-h-[55%] lg:max-h-none" : "hidden lg:flex"}
             phase={phase}
             workflow={workflow}
             execution={execution}

@@ -30,7 +30,7 @@ class Membership(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     today — the shape supports many-to-many, but the constraint pins it to
     one-to-many until multi-org membership is an actual product need.
     Removing this one constraint is the entire migration required to lift
-    that limit. See docs/adr/0006-multi-tenant-organizations.md.
+    that limit. See docs/architecture.md, ADR-006.
     """
 
     __tablename__ = "memberships"

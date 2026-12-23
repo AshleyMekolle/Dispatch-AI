@@ -124,6 +124,12 @@ export function ActionForm({
                   disabled={parsing}
                 />
               </label>
+              {!parseResult && (
+                <p className="text-xs leading-relaxed text-faint">
+                  Your file needs a column called email. Other columns, such as name or
+                  company, can be added to your message.
+                </p>
+              )}
               {parseResult && (
                 <div className="rounded-lg border border-line bg-canvas/60 px-3 py-2 text-[12.5px] leading-relaxed text-muted">
                   <span className="font-medium text-ink">{parseResult.valid_count}</span>{" "}

@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Card } from "@/components/ui";
 import { Logo } from "@/components/logo";
-import { DispatchAnimation } from "./dispatch-animation";
+
+const STEPS = [
+  { title: "Choose a task", text: "Pick what you want done, like sending an email." },
+  { title: "Check the plan", text: "See exactly what will happen before anything runs." },
+  { title: "Approve it", text: "Nothing runs until you say so." },
+];
 
 export function AuthShell({
   title,
@@ -16,31 +22,43 @@ export function AuthShell({
 }) {
   return (
     <div className="flex min-h-screen bg-canvas">
-      <div className="relative hidden w-[46%] max-w-xl shrink-0 flex-col justify-between overflow-hidden bg-primary lg:flex">
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              "radial-gradient(560px 380px at 28% 15%, rgba(255,255,255,0.10), transparent 65%), radial-gradient(420px 320px at 90% 90%, rgba(0,0,0,0.18), transparent 70%)",
-          }}
-        />
-        <div className="relative z-10 p-10">
+      <div className="hidden w-[46%] max-w-xl shrink-0 flex-col justify-between bg-primary lg:flex">
+        <div className="p-10">
           <Logo href="/" inverted />
         </div>
-        <div className="relative z-10 flex flex-1 items-center justify-center">
-          <DispatchAnimation />
-        </div>
-        <div className="relative z-10 p-10">
-          <p className="max-w-sm text-lg leading-snug font-medium text-white">
-            Describe the work. Dispatch coordinates your apps and gets it done.
+        <div className="px-10">
+          <p className="max-w-sm text-2xl leading-snug font-semibold tracking-tight text-white">
+            Get repetitive work done without learning automation.
           </p>
-          <p className="mt-2 max-w-sm text-[13.5px] leading-relaxed text-white/60">
-            Every step reviewed and approved before anything runs.
-          </p>
+          <ol className="mt-8 max-w-sm space-y-5">
+            {STEPS.map((step, i) => (
+              <li key={step.title} className="flex gap-4">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-white/30 text-[13px] font-medium text-white">
+                  {i + 1}
+                </span>
+                <span>
+                  <span className="block text-[15px] font-medium text-white">{step.title}</span>
+                  <span className="mt-0.5 block text-[13.5px] leading-relaxed text-white/70">
+                    {step.text}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
+        <p className="p-10 text-[13px] text-white/70">
+          A portfolio project by{" "}
+          <a
+            href="https://portfolio-zeta-nine-4lg1fq4hy0.vercel.app/"
+            className="underline underline-offset-2 hover:text-white"
+          >
+            Mekolle Ashley
+          </a>
+          .
+        </p>
       </div>
 
-      <div className="flex flex-1 items-center justify-center px-6 py-12">
+      <main id="main" className="flex flex-1 items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex justify-center lg:hidden">
             <Logo />
@@ -51,8 +69,15 @@ export function AuthShell({
             <div className="mt-6">{children}</div>
           </Card>
           <p className="mt-6 text-center text-[13px] text-muted">{footer}</p>
+          <p className="mt-3 text-center text-[13px] text-muted">
+            Just looking?{" "}
+            <Link href="/demo" className="font-medium text-primary hover:text-primary-hover">
+              Try the demo
+            </Link>{" "}
+            without an account.
+          </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

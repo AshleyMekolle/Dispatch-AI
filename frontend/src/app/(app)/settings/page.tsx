@@ -1,74 +1,59 @@
+import { ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
-import { Button, Card, Field, Toggle } from "@/components/ui";
+import { Card } from "@/components/ui";
 import { getSession } from "@/lib/session";
+
+const ROLE_LABELS = { OWNER: "Owner", ADMIN: "Admin", MEMBER: "Member" } as const;
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-0.5 py-3.5 sm:flex-row sm:items-baseline sm:gap-6">
+      <dt className="w-40 shrink-0 text-[13px] font-medium text-muted">{label}</dt>
+      <dd className="min-w-0 break-words text-[14px] text-ink">{value}</dd>
+    </div>
+  );
+}
 
 export default async function SettingsPage() {
   const session = await getSession();
 
   return (
-    <div className="mx-auto max-w-3xl px-8 py-8">
-      <PageHeader
-        title="Settings"
-        subtitle="Your profile, workspace, and notification preferences."
-      />
+    <div className="mx-auto max-w-3xl px-6 py-8 sm:px-8">
+      <PageHeader title="Settings" subtitle="Your account and workspace." />
 
       <div className="space-y-5">
         <Card className="p-6">
-          <h2 className="mb-5 text-[15px] font-semibold tracking-tight text-ink">Profile</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Full name" defaultValue={session?.fullName ?? ""} />
-            <Field label="Role" defaultValue={session?.role ?? ""} />
-            <div className="sm:col-span-2">
-              <Field
-                label="Email"
-                defaultValue={session?.email ?? ""}
-                hint="Used for sign-in and execution notifications."
-              />
-            </div>
-          </div>
+          <h2 className="text-[15px] font-semibold tracking-tight text-ink">Your account</h2>
+          <dl className="mt-2 divide-y divide-line/70">
+            <Row label="Name" value={session?.fullName ?? "Unknown"} />
+            <Row label="Email" value={session?.email ?? "Unknown"} />
+            <Row label="Role" value={session ? ROLE_LABELS[session.role] : "Unknown"} />
+          </dl>
         </Card>
 
         <Card className="p-6">
-          <h2 className="mb-5 text-[15px] font-semibold tracking-tight text-ink">Workspace</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Workspace name" defaultValue={session?.organizationName ?? ""} />
-            <Field label="Timezone" defaultValue={Intl.DateTimeFormat().resolvedOptions().timeZone} />
-          </div>
-          <div className="mt-5 border-t border-line pt-2">
-            <Toggle
-              label="Require approval for all executions"
-              description="Workflows can never run without a human sign-off."
-              defaultOn
-            />
-            <Toggle
-              label="Allow members to create templates"
-              description="Anyone in the workspace can save workflows as templates."
-            />
+          <h2 className="text-[15px] font-semibold tracking-tight text-ink">Workspace</h2>
+          <dl className="mt-2 divide-y divide-line/70">
+            <Row label="Workspace name" value={session?.organizationName ?? "Unknown"} />
+          </dl>
+        </Card>
+
+        <Card className="flex items-start gap-3.5 p-6">
+          <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+          <div>
+            <h2 className="text-[15px] font-semibold tracking-tight text-ink">
+              Approval is always required
+            </h2>
+            <p className="mt-1 text-[13.5px] leading-relaxed text-muted">
+              An automation never runs until someone approves its plan. This is enforced by the
+              server and cannot be turned off.
+            </p>
           </div>
         </Card>
 
-        <Card className="p-6">
-          <h2 className="mb-1 text-[15px] font-semibold tracking-tight text-ink">
-            Notifications
-          </h2>
-          <div className="divide-y divide-line/70">
-            <Toggle
-              label="Execution failures"
-              description="Get notified immediately when a workflow fails."
-              defaultOn
-            />
-            <Toggle
-              label="Weekly digest"
-              description="A Monday summary of runs completed."
-              defaultOn={false}
-            />
-          </div>
-        </Card>
-
-        <div className="flex justify-end gap-2.5">
-          <Button variant="ghost">Cancel</Button>
-          <Button>Save changes</Button>
-        </div>
+        <p className="text-[13px] leading-relaxed text-faint">
+          Editing your profile and notification settings is not built yet.
+        </p>
       </div>
     </div>
   );

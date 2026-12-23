@@ -127,9 +127,11 @@ class WorkflowService:
 
         return workflow, version, version.steps
 
-    async def list_for_user(self, user: User) -> list[tuple[Workflow, WorkflowVersion]]:
+    async def list_for_user(
+        self, user: User, *, limit: int = 50
+    ) -> list[tuple[Workflow, WorkflowVersion]]:
         organization_id = await self._organization_id_for(user)
-        workflows, _ = await self._workflows.list_for_organization(organization_id)
+        workflows, _ = await self._workflows.list_for_organization(organization_id, limit=limit)
         pairs: list[tuple[Workflow, WorkflowVersion]] = []
         for workflow in workflows:
             if workflow.current_version_id is None:

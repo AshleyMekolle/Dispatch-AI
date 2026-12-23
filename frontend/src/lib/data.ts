@@ -1,16 +1,26 @@
 import type { AppName } from "@/components/app-icon";
 
-export const ALL_APPS: { app: AppName; category: string; connected: boolean; description: string }[] = [
-  { app: "Gmail", category: "Google Workspace", connected: true, description: "Send and draft emails, manage threads and labels." },
-  { app: "Google Drive", category: "Google Workspace", connected: true, description: "Create folders, organize files, manage sharing." },
-  { app: "Google Calendar", category: "Google Workspace", connected: true, description: "Schedule meetings, create events, find open slots." },
-  { app: "Google Sheets", category: "Google Workspace", connected: false, description: "Read, append, and update rows in spreadsheets." },
-  { app: "Slack", category: "Communication", connected: true, description: "Post messages, notify channels, DM teammates." },
-  { app: "Notion", category: "Productivity", connected: true, description: "Create pages, update databases, manage docs." },
-  { app: "HubSpot", category: "CRM", connected: true, description: "Create contacts, update deals, log activity." },
-  { app: "Airtable", category: "Productivity", connected: true, description: "Insert and update records across bases." },
-  { app: "Microsoft 365", category: "Productivity", connected: false, description: "Outlook mail, OneDrive files, Teams messages." },
-  { app: "WhatsApp", category: "Communication", connected: false, description: "Send approved template messages to contacts." },
-  { app: "Stripe", category: "Finance", connected: true, description: "Create invoices, send payment links, issue refunds." },
-  { app: "Salesforce", category: "CRM", connected: false, description: "Manage leads, opportunities, and accounts." },
+/**
+ * "available": the app really connects and runs (Gmail).
+ * "simulated": the action exists and can be approved and run, but the run step
+ *              is simulated and makes no call to the provider.
+ * "planned": nothing is built yet.
+ */
+export type IntegrationStatus = "available" | "simulated" | "planned";
+
+export const INTEGRATIONS: {
+  app: AppName;
+  status: IntegrationStatus;
+  description: string;
+}[] = [
+  { app: "Gmail", status: "available", description: "Send one email, or a personal email to everyone in a spreadsheet." },
+  { app: "Google Calendar", status: "simulated", description: "Create events. The run step is simulated today." },
+  { app: "Notion", status: "simulated", description: "Create pages. The run step is simulated today." },
+  { app: "Slack", status: "planned", description: "Post messages and notify channels." },
+  { app: "Google Sheets", status: "planned", description: "Read and update rows in spreadsheets." },
+  { app: "Google Drive", status: "planned", description: "Create folders and organise files." },
+  { app: "HubSpot", status: "planned", description: "Create contacts and update deals." },
+  { app: "Airtable", status: "planned", description: "Add and update records." },
+  { app: "Stripe", status: "planned", description: "Look up invoices and payments." },
+  { app: "WhatsApp", status: "planned", description: "Send approved template messages." },
 ];

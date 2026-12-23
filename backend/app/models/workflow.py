@@ -1,6 +1,6 @@
 """Workflow, its immutable versions, and the ordered steps within each version.
 
-See docs/adr/0007-workflow-versioning.md for why the plan lives on an
+See docs/architecture.md, ADR-007 for why the plan lives on an
 immutable ``WorkflowVersion`` rather than as a mutable column on ``Workflow``.
 """
 

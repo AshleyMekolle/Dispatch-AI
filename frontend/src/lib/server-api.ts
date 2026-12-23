@@ -16,11 +16,11 @@ async function serverRequest<T>(path: string): Promise<T | null> {
 }
 
 export async function getWorkflowsServer(): Promise<WorkflowSummary[]> {
-  return (await serverRequest<WorkflowSummary[]>("/workflows")) ?? [];
+  return (await serverRequest<WorkflowSummary[]>("/workflows?limit=500")) ?? [];
 }
 
 export async function getExecutionsServer(): Promise<ExecutionSummary[]> {
-  return (await serverRequest<ExecutionSummary[]>("/workflows/executions")) ?? [];
+  return (await serverRequest<ExecutionSummary[]>("/workflows/executions?limit=500")) ?? [];
 }
 
 export async function getConnectionsServer(): Promise<Connection[]> {

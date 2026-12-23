@@ -28,10 +28,16 @@ flowchart LR
     RD <--> W
 ```
 
-**The workflow engine is the product.** The AI layer's only job is to turn a
-natural-language request into a strictly-validated JSON plan. Everything that
-makes Dispatch trustworthy — approval gates, step lifecycle, retries, audit
-logging — is deterministic engineering, not model behavior.
+> **Status.** This diagram is the target design. Built today: the Next.js
+> frontend, the FastAPI routers, services and repositories, PostgreSQL, and a
+> Gmail integration behind the executor interface. Not built: the ARQ worker,
+> the AI plan adapter, and the Drive and Slack adapters. Runs execute inside the
+> HTTP request, and Redis is provisioned but not used yet.
+
+**The workflow engine is the product.** The planned AI layer's only job would be
+to turn a natural-language request into a strictly-validated JSON plan.
+Everything that makes Dispatch trustworthy (approval gates, step lifecycle,
+audit logging) is deterministic engineering, not model behavior.
 
 ## Layering rules (enforced by convention, checked in review)
 
@@ -88,3 +94,26 @@ ARQ is Redis-native and asyncio-native, matching the async SQLAlchemy stack,
 with retries, scheduling, and cancellation built in. Tradeoff: smaller
 ecosystem — acceptable for a single well-understood queue, and the engine
 depends on a thin queue interface so swapping brokers is contained.
+
+### ADR-006 — One organization per user, shaped for many
+Every user belongs to exactly one organization today (`memberships` has a
+unique constraint on `user_id`). The table is a normal join table, so
+supporting several organizations per user means dropping that one constraint
+and adding an organization switcher. Until multi-org is a real need, the
+constraint keeps tenant resolution a single lookup.
+
+### ADR-007 — Plans live on immutable workflow versions
+A workflow's plan is stored on a `WorkflowVersion` row, not as a mutable column
+on `Workflow`. Versions have no `updated_at`, approving one sets its status
+exactly once (approving twice returns 409), and `executions` reference the
+version with `ON DELETE RESTRICT`. The consequence: what a user approved is
+exactly what ran, and a version that has been run can never be changed or
+deleted. `plan_hash` (SHA-256 of the plan JSON) records what was approved.
+
+### ADR-008 — OAuth credentials encrypted at the column level
+Access and refresh tokens are stored through an `EncryptedString` column type
+backed by Fernet (`MultiFernet`). Encryption uses the first configured key and
+decryption tries each key, so rotating means prepending a new key and
+redeploying. Only the integration layer sees plaintext; API response schemas
+have no token fields, and production start-up refuses the published
+development key.

@@ -23,6 +23,8 @@ export type ActionConfig = {
   label: string;
   description: string;
   app: AppName;
+  /** true when the run really talks to the provider; false when it is simulated. */
+  live: boolean;
   fields: FieldConfig[];
   summarize: (params: Record<string, unknown>) => string;
 };
@@ -31,8 +33,9 @@ export const ACTIONS: ActionConfig[] = [
   {
     type: "send_email",
     label: "Send an email",
-    description: "Compose and send a message through Gmail.",
+    description: "Write one email and send it from your own Gmail account.",
     app: "Gmail",
+    live: true,
     fields: [
       { name: "to", label: "To", kind: "email", placeholder: "someone@example.com" },
       { name: "subject", label: "Subject", kind: "text" },
@@ -43,8 +46,9 @@ export const ACTIONS: ActionConfig[] = [
   {
     type: "send_bulk_email",
     label: "Send a bulk email",
-    description: "Personalize and send an email to everyone in an uploaded list.",
+    description: "Upload a spreadsheet and send each person their own email, with their name filled in.",
     app: "Gmail",
+    live: true,
     fields: [
       { name: "recipients", label: "Recipient list", kind: "recipients" },
       { name: "subject", label: "Subject", kind: "text", placeholder: "Welcome {{name}}" },
@@ -63,8 +67,9 @@ export const ACTIONS: ActionConfig[] = [
   {
     type: "create_calendar_event",
     label: "Create a calendar event",
-    description: "Add an event to Google Calendar.",
+    description: "Add an event to Google Calendar. Runs in simulated mode for now.",
     app: "Google Calendar",
+    live: false,
     fields: [
       { name: "title", label: "Title", kind: "text" },
       { name: "start_time", label: "Date & time", kind: "datetime-local" },
@@ -74,8 +79,9 @@ export const ACTIONS: ActionConfig[] = [
   {
     type: "create_notion_page",
     label: "Create a Notion page",
-    description: "Add a new page to Notion.",
+    description: "Add a new page to Notion. Runs in simulated mode for now.",
     app: "Notion",
+    live: false,
     fields: [
       { name: "title", label: "Title", kind: "text" },
       { name: "content", label: "Content", kind: "textarea" },

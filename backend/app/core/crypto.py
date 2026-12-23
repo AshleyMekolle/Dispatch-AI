@@ -6,7 +6,7 @@ API — callers cannot supply their own nonce/IV, which is exactly the mistake t
 turns "we encrypt tokens" into a real vulnerability. ``MultiFernet`` takes an
 ordered list of keys: it always encrypts with the first (newest) key and tries
 each key in turn when decrypting, which is what makes key rotation possible
-without a flag day — see docs/adr/0008-encrypted-credentials.md.
+without a flag day — see docs/architecture.md, ADR-008.
 
 This module is the *only* place ciphertext is created or opened. Everything else
 in the codebase — models, repositories, services, schemas — works with plaintext

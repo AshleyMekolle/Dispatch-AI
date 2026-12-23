@@ -52,8 +52,8 @@ export function HistoryView({ executions }: { executions: ExecutionSummary[] }) 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <Tabs options={TABS} value={tab} onChange={setTab} />
         <SearchInput
-          placeholder="Search executions…"
-          className="w-64"
+          placeholder="Search runs"
+          className="w-full sm:w-64"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -63,11 +63,12 @@ export function HistoryView({ executions }: { executions: ExecutionSummary[] }) 
         {filtered.length === 0 ? (
           <p className="px-5 py-10 text-center text-[13.5px] text-faint">
             {executions.length === 0
-              ? "No executions yet — run an automation to see it here."
+              ? "No runs yet. Run an automation to see it here."
               : "Nothing matches that filter."}
           </p>
         ) : (
-          <table className="w-full text-left">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[34rem] text-left">
             <thead>
               <tr className="border-b border-line bg-canvas/60 text-[11.5px] font-semibold tracking-wide text-faint uppercase">
                 <th className="px-5 py-3">Workflow</th>
@@ -102,8 +103,12 @@ export function HistoryView({ executions }: { executions: ExecutionSummary[] }) 
               })}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
+      {executions.length >= 500 && (
+        <p className="mt-3 text-xs text-faint">Showing the latest 500 runs.</p>
+      )}
     </>
   );
 }

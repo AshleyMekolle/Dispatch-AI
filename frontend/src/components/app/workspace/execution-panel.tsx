@@ -40,6 +40,7 @@ export function summarizeStepResult(
 }
 
 export function ExecutionPanel({
+  className = "",
   phase,
   workflow,
   execution,
@@ -49,6 +50,7 @@ export function ExecutionPanel({
   onExecute,
   onReset,
 }: {
+  className?: string;
   phase: Phase;
   workflow: Workflow | null;
   execution: Execution | null;
@@ -65,10 +67,12 @@ export function ExecutionPanel({
   const progress = steps.length ? (doneCount / steps.length) * 100 : 0;
 
   return (
-    <div className="flex w-[380px] shrink-0 flex-col border-l border-line bg-canvas">
+    <div
+      className={`flex w-full shrink-0 flex-col border-t border-line bg-canvas lg:w-[380px] lg:border-t-0 lg:border-l ${className}`}
+    >
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-5">
         <h3 className="text-sm font-semibold tracking-tight text-ink">
-          {phase === "running" || phase === "done" ? "Execution timeline" : "Execution preview"}
+          {phase === "running" || phase === "done" ? "Progress" : "Your plan"}
         </h3>
         {phase === "picker" || phase === "form" ? (
           <Badge tone="neutral">Not started</Badge>
@@ -159,7 +163,11 @@ export function ExecutionPanel({
                       <p className="text-[13.5px] font-medium text-ink">{action.label}</p>
                       <p
                         className={`mt-0.5 text-xs leading-relaxed ${
-                          status === "failed" ? "text-danger" : "truncate text-faint"
+                          status === "failed"
+                            ? "text-danger"
+                            : status === "done"
+                              ? "text-muted"
+                              : "truncate text-faint"
                         }`}
                       >
                         {status === "done" || status === "failed"
@@ -220,7 +228,7 @@ export function ExecutionPanel({
               onClick={onExecute}
               className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary text-sm font-medium text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] transition-colors hover:bg-primary-hover"
             >
-              Execute {steps.length} action{steps.length === 1 ? "" : "s"}
+              Run this plan
             </motion.button>
             <button
               onClick={onReset}
@@ -233,7 +241,7 @@ export function ExecutionPanel({
         {phase === "running" && (
           <div className="flex h-10 items-center justify-center gap-2.5 rounded-lg border border-line bg-surface text-sm text-muted">
             <Loader2 className="size-4 animate-spin text-primary" />
-            Executing step {Math.min(doneCount + 1, steps.length)} of {steps.length}…
+            Running step {Math.min(doneCount + 1, steps.length)} of {steps.length}…
           </div>
         )}
         {phase === "done" && (
