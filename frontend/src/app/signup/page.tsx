@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Loader2 } from "lucide-react";
-import { Button, Field } from "@/components/ui";
+import { Button, Field, Notice } from "@/components/ui";
 import { AuthShell } from "@/components/auth/auth-shell";
 
 export default function SignupPage() {
@@ -29,10 +27,17 @@ export default function SignupPage() {
         email,
         password,
       }),
-    });
+    }).catch(() => null);
+    if (!response) {
+      setError("Dispatch could not be reached. Check your connection, then try again.");
+      setLoading(false);
+      return;
+    }
     if (!response.ok) {
       const data = await response.json().catch(() => null);
-      setError(data?.error ?? "Something went wrong. Try again.");
+      setError(
+        typeof data?.error === "string" ? data.error : "Check your details, then try again.",
+      );
       setLoading(false);
       return;
     }
@@ -42,18 +47,11 @@ export default function SignupPage() {
 
   return (
     <AuthShell
-      title="Create your workspace"
-      subtitle="Start automating in a couple of minutes."
-      footer={
-        <>
-          Already have an account?{" "}
-          <Link href="/login" className="font-medium text-primary hover:text-primary-hover">
-            Sign in
-          </Link>
-        </>
-      }
+      title="Create account"
+      subtitle="You get a workspace of your own. Nothing is sent until you approve it."
+      other={{ question: "Already have an account?", label: "Sign in", href: "/login" }}
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-5">
         <Field
           label="Full name"
           autoComplete="name"
@@ -87,11 +85,12 @@ export default function SignupPage() {
           hint="At least 8 characters."
         />
         {error && (
-          <p className="rounded-lg bg-danger/10 px-3 py-2 text-[13px] text-danger">{error}</p>
+          <Notice tone="danger" title="Your account was not created">
+            {error}
+          </Notice>
         )}
-        <Button type="submit" className="w-full" disabled={loading}>
-          {loading && <Loader2 className="size-4 animate-spin" />}
-          Create workspace
+        <Button type="submit" fullWidth loading={loading}>
+          Create account
         </Button>
       </form>
     </AuthShell>

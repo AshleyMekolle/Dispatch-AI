@@ -128,7 +128,8 @@ export default function Home() {
           <SectionTitle>See what happened to each person</SectionTitle>
           <p className="mt-3 text-muted">
             After a run, every person on the list has their own row. If an email did not go out, the
-            row says why. One failed email does not hold up the others.
+            row says why. A failure for one person does not stop the rest, unless Gmail&apos;s sending
+            limit is reached.
           </p>
         </div>
         <figure className="min-w-0">

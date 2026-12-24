@@ -1,189 +1,124 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, ListChecks, Plus, Zap } from "lucide-react";
-import { PageHeader } from "@/components/app/page-header";
-import { ACTIONS } from "@/components/app/workspace/action-registry";
-import { Badge, Button, Card, StatusDot } from "@/components/ui";
-import { AppIcon } from "@/components/app-icon";
-import { INTEGRATIONS } from "@/lib/data";
-import { getExecutionsServer, getWorkflowsServer } from "@/lib/server-api";
+import { Figures } from "@/components/app/figures";
+import { LoadError } from "@/components/app/load-error";
+import { RunList } from "@/components/app/run-list";
+import { LocalTime } from "@/components/local-time";
+import { Button, PageHeader, Panel, StatusLabel } from "@/components/ui";
+import { getConnectionsServer, getExecutionsServer, getWorkflowsServer } from "@/lib/server-api";
 import { getSession } from "@/lib/session";
 
-function greeting(hour: number): string {
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
+export const metadata: Metadata = { title: "Dashboard" };
 
-function formatWhen(iso: string | null): string {
-  if (!iso) return "—";
-  const date = new Date(iso);
-  const now = new Date();
-  const sameDay = date.toDateString() === now.toDateString();
-  const time = date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-  if (sameDay) return `Today · ${time}`;
-  return `${date.toLocaleDateString(undefined, { month: "short", day: "numeric" })} · ${time}`;
-}
-
-function statusTone(status: string) {
-  if (status === "SUCCESS") return "success" as const;
-  if (status === "FAILED") return "danger" as const;
-  if (status === "RUNNING") return "primary" as const;
-  return "accent" as const;
-}
+const linkClass = "text-blue underline underline-offset-4 hover:text-blue-strong";
 
 export default async function DashboardPage() {
-  const [session, workflows, executions] = await Promise.all([
+  const [session, workflows, executions, connections] = await Promise.all([
     getSession(),
     getWorkflowsServer(),
     getExecutionsServer(),
+    getConnectionsServer(),
   ]);
 
-  const firstName = session?.fullName.split(" ")[0] ?? "there";
-  const now = new Date();
-  const dateLabel = now.toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
+  const firstName = session?.fullName.split(" ")[0];
+  const gmail = connections?.find((c) => c.provider === "GMAIL");
+  const header = (
+    <PageHeader
+      title={firstName ? `Hello, ${firstName}` : "Hello"}
+      subtitle="What has happened in your workspace."
+      action={<Button href="/automations">Set up a task</Button>}
+    />
+  );
 
-  const succeeded = executions.filter((e) => e.status === "SUCCESS").length;
-  const successRate =
-    executions.length > 0 ? `${Math.round((succeeded / executions.length) * 100)}%` : "—";
+  if (!workflows || !executions) {
+    return (
+      <>
+        {header}
+        <LoadError what="your workspace" />
+      </>
+    );
+  }
 
-  const stats = [
-    { label: "Automations created", value: String(workflows.length), icon: ListChecks },
-    { label: "Runs", value: String(executions.length), icon: Zap },
-    { label: "Success rate", value: successRate, icon: CheckCircle2 },
-  ];
+  const finished = executions.filter((e) => e.status === "SUCCESS").length;
 
   return (
-    <div className="mx-auto max-w-6xl px-8 py-8">
-      <PageHeader
-        title={`${greeting(now.getHours())}, ${firstName}`}
-        subtitle={`${dateLabel}. A summary of your workspace.`}
-        actions={
-          <Button href="/automations">
-            <Plus className="size-4" />
-            New automation
-          </Button>
-        }
+    <>
+      {header}
+      <Figures
+        items={[
+          { label: "Plans created", value: String(workflows.length) },
+          { label: "Runs", value: String(executions.length) },
+          { label: "Runs finished", value: String(finished) },
+        ]}
       />
 
-      <div className="grid gap-4 md:grid-cols-3">
-        {stats.map((s) => (
-          <Card key={s.label} className="p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-[13px] font-medium text-muted">{s.label}</p>
-              <s.icon className="size-4 text-faint" strokeWidth={1.8} />
-            </div>
-            <p className="mt-2.5 text-[30px] font-semibold tracking-[-0.02em] text-ink">
-              {s.value}
-            </p>
-          </Card>
-        ))}
-      </div>
-
-      <div className="mt-5 grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <h2 className="text-[15px] font-semibold tracking-tight text-ink">
-              Recent runs
-            </h2>
-            <Link
-              href="/automations"
-              className="flex items-center gap-1 text-[13px] font-medium text-muted transition-colors hover:text-ink"
-            >
-              New
-              <ArrowRight className="size-3.5" />
-            </Link>
-          </div>
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
+        <Panel
+          title="Recent runs"
+          aside={
+            executions.length > 0 && (
+              <Link href="/history" className={linkClass}>
+                See all
+              </Link>
+            )
+          }
+        >
           {executions.length === 0 ? (
-            <p className="px-5 py-8 text-center text-[13.5px] text-faint">
-              No runs yet. Create your first automation to see it here.
+            <p className="text-muted">
+              No runs yet. A run appears here each time you send an approved plan.
             </p>
           ) : (
-            <div className="divide-y divide-line/70">
-              {executions.slice(0, 6).map((e) => (
-                <div
-                  key={e.id}
-                  className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-canvas/50"
-                >
-                  <StatusDot tone={statusTone(e.status)} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13.5px] font-medium text-ink">
-                      {e.workflow_title}
-                    </p>
-                    <p className="mt-0.5 text-xs text-faint">
-                      {formatWhen(e.started_at ?? e.completed_at)}
-                    </p>
-                  </div>
-                  <Badge tone={statusTone(e.status)}>{e.status}</Badge>
-                </div>
-              ))}
+            <div className="-mx-5 -my-4">
+              <RunList executions={executions.slice(0, 6)} />
             </div>
           )}
-        </Card>
+        </Panel>
 
-        <div className="space-y-5">
-          <Card className="p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-[15px] font-semibold tracking-tight text-ink">Apps</h2>
-              <Link
-                href="/integrations"
-                className="text-[13px] font-medium text-muted transition-colors hover:text-ink"
-              >
+        <div className="grid gap-6">
+          <Panel
+            title="Gmail"
+            aside={
+              <Link href="/integrations" className={linkClass}>
                 Manage
               </Link>
-            </div>
-            <ul className="space-y-3">
-              {INTEGRATIONS.filter((i) => i.status !== "planned").map((i) => (
-                <li key={i.app} className="flex items-center gap-3">
-                  <AppIcon app={i.app} size="sm" />
-                  <span className="flex-1 text-[13.5px] font-medium text-ink">{i.app}</span>
-                  <Badge tone={i.status === "available" ? "success" : "pending"}>
-                    {i.status === "available" ? "Runs for real" : "Simulated"}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3.5 text-xs leading-relaxed text-faint">
-              Gmail sends real email once you connect your account. Calendar and Notion runs
-              are simulated and change nothing in those apps.
-            </p>
-          </Card>
-
-          <Card className="p-5">
-            <div className="mb-4 flex items-center gap-2">
-              <ListChecks className="size-4 text-faint" strokeWidth={1.8} />
-              <h2 className="text-[15px] font-semibold tracking-tight text-ink">
-                Recent automations
-              </h2>
-            </div>
-            {workflows.length === 0 ? (
-              <p className="text-[13px] leading-relaxed text-faint">
-                Nothing created yet. Start one with the button above.
-              </p>
+            }
+          >
+            {!connections ? (
+              <p className="text-muted">We could not check your connection.</p>
+            ) : gmail ? (
+              <>
+                <StatusLabel tone="success">Connected</StatusLabel>
+                <p className="mt-1 text-detail break-words text-muted">
+                  {gmail.external_account_email}
+                </p>
+              </>
             ) : (
-              <div className="space-y-3.5">
-                {workflows.slice(0, 4).map((w) => {
-                  const action = ACTIONS.find((a) => a.type === w.action_type);
-                  return (
-                    <div key={w.id} className="flex items-start gap-3">
-                      {action && <AppIcon app={action.app} size="xs" />}
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-medium text-ink">{w.title}</p>
-                        <p className="mt-0.5 text-xs text-faint">
-                          {w.status === "APPROVED" ? "Approved" : "Draft"}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              <>
+                <StatusLabel tone="warning">Not connected</StatusLabel>
+                <p className="mt-1 text-detail text-muted">Connect Gmail before you send.</p>
+              </>
             )}
-          </Card>
+          </Panel>
+
+          <Panel title="Recent plans">
+            {workflows.length === 0 ? (
+              <p className="text-muted">No plans yet.</p>
+            ) : (
+              <ul className="space-y-3">
+                {workflows.slice(0, 4).map((w) => (
+                  <li key={w.id}>
+                    <p className="break-words text-ink">{w.title}</p>
+                    <p className="text-detail text-muted">
+                      {w.status === "APPROVED" ? "Approved" : "Not approved"},{" "}
+                      <LocalTime iso={w.created_at} />
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
         </div>
       </div>
-    </div>
+    </>
   );
 }

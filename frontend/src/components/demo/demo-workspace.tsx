@@ -74,8 +74,7 @@ function initialPlan(actionType: ActionType): Workflow {
 export function DemoWorkspace({ initialAction }: { initialAction: ActionType }) {
   const [phase, setPhase] = useState<Phase>("review");
   const [workflow, setWorkflow] = useState<Workflow>(() => initialPlan(initialAction));
-  const [execution, setExecution] = useState<Execution | null>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
+    const headingRef = useRef<HTMLHeadingElement>(null);
 
   const actionType = workflow.steps[0].action_type as ActionType;
   const isBulk = actionType === "send_bulk_email";
@@ -91,7 +90,6 @@ export function DemoWorkspace({ initialAction }: { initialAction: ActionType }) 
 
   function start(type: ActionType) {
     setWorkflow(initialPlan(type));
-    setExecution(null);
     setPhase("review");
   }
 
@@ -103,11 +101,10 @@ export function DemoWorkspace({ initialAction }: { initialAction: ActionType }) 
   async function run() {
     setPhase("running");
     await sleep(900);
-    setExecution(sampleRun(workflow));
     setPhase("done");
   }
 
-  if (phase === "done" && execution) {
+  if (phase === "done") {
     return (
       <div className="mx-auto max-w-4xl">
         <PageHeader
@@ -121,7 +118,7 @@ export function DemoWorkspace({ initialAction }: { initialAction: ActionType }) 
         />
         <RunResults
           workflow={workflow}
-          execution={execution}
+          execution={sampleRun(workflow)}
           actions={
             <>
               <Button onClick={() => start(actionType)}>Start the demo again</Button>

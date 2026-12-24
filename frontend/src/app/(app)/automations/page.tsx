@@ -1,12 +1,13 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Workspace } from "@/components/app/workspace";
 
+export const metadata: Metadata = { title: "New task" };
+
 export default function AutomationsPage() {
   return (
-    <div className="h-full">
-      <Suspense fallback={null}>
-        <Workspace />
-      </Suspense>
-    </div>
+    <Suspense fallback={null}>
+      <Workspace />
+    </Suspense>
   );
 }
