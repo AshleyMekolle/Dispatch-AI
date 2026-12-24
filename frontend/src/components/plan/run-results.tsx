@@ -47,7 +47,7 @@ export function ResultRows({ rows }: { rows: ResultRow[] }) {
         return (
           <li
             key={row.email}
-            className="grid gap-x-6 gap-y-1 px-5 py-3 sm:grid-cols-[minmax(0,2fr)_8.5rem_minmax(0,3fr)]"
+            className="grid gap-x-6 gap-y-1 px-5 py-3 sm:grid-cols-[minmax(0,2fr)_8.5rem_minmax(0,3fr)] sm:items-center"
           >
             <div className="min-w-0">
               <p className="font-medium break-words text-ink">{row.name ?? row.email}</p>

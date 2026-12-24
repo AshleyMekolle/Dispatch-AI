@@ -10,7 +10,7 @@ export function formatDuration(startedAt: string | null, completedAt: string | n
   if (!startedAt || !completedAt) return "Not known";
   const ms = parseApiDate(completedAt).getTime() - parseApiDate(startedAt).getTime();
   if (ms < 0) return "Not known";
-  if (ms < 1000) return "Under 1 s";
+  if (ms < 1000) return "under 1 s";
   const seconds = Math.round(ms / 1000);
   if (seconds < 60) return `${seconds} s`;
   return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;

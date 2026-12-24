@@ -135,7 +135,7 @@ export default function CaseStudyPage() {
           </div>
         </div>
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-[14rem_minmax(0,42rem)] lg:gap-16">
+        <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[14rem_minmax(0,42rem)] lg:gap-16">
           <nav aria-label="On this page" className="lg:sticky lg:top-8 lg:self-start">
             <p className="font-medium text-ink">On this page</p>
             <ol className="mt-2 grid gap-x-6 text-detail sm:grid-cols-2 lg:grid-cols-1">
