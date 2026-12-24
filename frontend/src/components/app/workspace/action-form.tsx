@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { ArrowLeft, Upload } from "lucide-react";
 import { MessagePreview } from "@/components/plan/message-preview";
-import { Button, Field, Notice } from "@/components/ui";
+import { Button, Field, Notice, TextareaField } from "@/components/ui";
 import {
   parseRecipients,
   type NormalizedRecipient,
@@ -229,10 +229,9 @@ export function ActionForm({
             : undefined,
         };
         return field.kind === "textarea" ? (
-          <Field
+          <TextareaField
             key={field.name}
             {...shared}
-            multiline
             maxLength={10000}
             onChange={(e) => setValue(field.name, e.target.value)}
           />

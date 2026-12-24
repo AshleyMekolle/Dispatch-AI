@@ -1,7 +1,7 @@
 export { Button } from "./button";
 export { Docket, DocketRow, Stamp } from "./docket";
 export { EmptyState } from "./empty-state";
-export { Field } from "./field";
+export { Field, TextareaField } from "./field";
 export { Notice } from "./notice";
 export { PageHeader } from "./page-header";
 export { Panel } from "./panel";
