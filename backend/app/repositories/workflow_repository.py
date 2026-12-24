@@ -12,7 +12,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import TypedDict
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -141,3 +141,22 @@ class WorkflowRepository:
         version.approved_by_user_id = approved_by_user_id
         await self._session.flush()
         return version
+
+    async def claim_run(self, version_id: uuid.UUID, *, started_at: datetime) -> bool:
+        """Take the one run an approved version has. False if it is already taken.
+
+        A single conditional UPDATE, so the database decides between two
+        requests that arrive together: the second waits for the first, then
+        matches no row. The caller must commit before doing anything that
+        cannot be undone.
+        """
+        result = await self._session.execute(
+            update(WorkflowVersion)
+            .where(
+                WorkflowVersion.id == version_id,
+                WorkflowVersion.status == WorkflowVersionStatus.APPROVED,
+                WorkflowVersion.run_started_at.is_(None),
+            )
+            .values(run_started_at=started_at)
+        )
+        return result.rowcount == 1

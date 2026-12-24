@@ -83,16 +83,28 @@ export type RecipientParseResult = {
   issue_count: number;
 };
 
+/** A request the server answered with an error. `message` is safe to show. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function errorFrom(response: Response, fallback: string): Promise<ApiError> {
+  const error = await response.json().catch(() => null);
+  const message = typeof error?.detail === "string" ? error.detail : fallback;
+  return new ApiError(message, response.status);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/backend${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
-  if (!response.ok) {
-    const error = await response.json().catch(() => null);
-    const message = typeof error?.detail === "string" ? error.detail : "Something went wrong.";
-    throw new Error(message);
-  }
+  if (!response.ok) throw await errorFrom(response, "Something went wrong.");
   if (response.status === 204) return undefined as T;
   return response.json();
 }
@@ -140,20 +152,106 @@ export function disconnectConnection(id: string): Promise<void> {
   return request<void>(`/connections/${id}`, { method: "DELETE" });
 }
 
-export async function parseRecipients(file: File): Promise<RecipientParseResult> {
+async function upload<T>(path: string, file: File, options?: object): Promise<T> {
   const formData = new FormData();
   formData.append("file", file);
+  if (options) formData.append("options", JSON.stringify(options));
   // Not routed through request(): FormData bodies need the browser to set
   // Content-Type itself (with the multipart boundary) — setting it manually
   // would omit the boundary and the backend couldn't parse the body.
-  const response = await fetch("/api/backend/recipients/parse", {
-    method: "POST",
-    body: formData,
-  });
-  if (!response.ok) {
-    const error = await response.json().catch(() => null);
-    const message = typeof error?.detail === "string" ? error.detail : "Couldn't read that file.";
-    throw new Error(message);
+  let response: Response;
+  try {
+    response = await fetch(`/api/backend${path}`, { method: "POST", body: formData });
+  } catch {
+    throw new Error("Dispatch could not be reached. Check your connection, then try again.");
   }
+  if (!response.ok) throw await errorFrom(response, "Couldn't read that file.");
   return response.json();
+}
+
+export function parseRecipients(file: File): Promise<RecipientParseResult> {
+  return upload("/recipients/parse", file);
+}
+
+// Invoice reminders. Every request carries the file again, because the server
+// does not keep it and repeats each check itself.
+
+export type DateOrder = "DAY_FIRST" | "MONTH_FIRST";
+export type InvoiceGroup = "OVERDUE" | "NOT_DUE" | "SKIPPED" | "BLOCKED";
+
+export type InvoiceOptions = {
+  /** Dispatch's field name to the owner's column name. */
+  mapping: Record<string, string>;
+  timezone: string;
+  date_order: DateOrder | null;
+};
+
+export type InvoiceColumns = {
+  columns: string[];
+  suggested_mapping: Record<string, string>;
+  sample_rows: Record<string, string>[];
+  total_rows: number;
+};
+
+export type CheckedInvoice = {
+  row_number: number;
+  group: InvoiceGroup;
+  customer_name: string;
+  invoice_number: string;
+  reason: string | null;
+  email: string | null;
+  amount: string | null;
+  due_date: string | null;
+};
+
+export type InvoiceCheck = {
+  today: string;
+  date_order_needed: boolean;
+  counts: Record<InvoiceGroup, number>;
+  overdue_totals: string[];
+  rows: CheckedInvoice[];
+};
+
+export type ReminderTemplate = { subject: string; body: string };
+
+export type ReminderDraft = {
+  email: string;
+  customer_name: string;
+  invoice_count: number;
+  totals: string[];
+  subject: string;
+  body: string;
+  problem: string | null;
+};
+
+export type ReminderDrafts = ReminderTemplate & {
+  today: string;
+  review_id: string;
+  max_recipients: number;
+  drafts: ReminderDraft[];
+};
+
+export function readInvoiceColumns(file: File): Promise<InvoiceColumns> {
+  return upload("/invoices/columns", file);
+}
+
+export function checkInvoices(file: File, options: InvoiceOptions): Promise<InvoiceCheck> {
+  return upload("/invoices/check", file, options);
+}
+
+/** Without a template, the server uses its default one and returns it. */
+export function draftReminders(
+  file: File,
+  options: InvoiceOptions,
+  template?: ReminderTemplate,
+): Promise<ReminderDrafts> {
+  return upload("/invoices/drafts", file, { ...options, ...template });
+}
+
+export function createReminderPlan(
+  file: File,
+  options: InvoiceOptions,
+  choice: ReminderTemplate & { review_id: string; selected_emails: string[] },
+): Promise<Workflow> {
+  return upload("/invoices/plans", file, { ...options, ...choice });
 }

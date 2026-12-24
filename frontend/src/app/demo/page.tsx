@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { DemoWorkspace } from "@/components/demo/demo-workspace";
-import { isPickable } from "@/components/app/workspace/action-registry";
+import { isInDemo } from "@/components/app/workspace/action-registry";
 import { Logo } from "@/components/logo";
 import { SkipLink } from "@/components/skip-link";
 import { Button } from "@/components/ui";
@@ -33,7 +33,7 @@ export default async function DemoPage({
         Sample data. Nothing is sent.
       </p>
       <main id="main" className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-        <DemoWorkspace initialAction={isPickable(action) ? action : "send_bulk_email"} />
+        <DemoWorkspace initialAction={isInDemo(action) ? action : "send_bulk_email"} />
       </main>
     </div>
   );

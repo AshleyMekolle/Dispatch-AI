@@ -1,6 +1,12 @@
 "use client";
 
-import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
 
 const controlClass =
   "w-full rounded-base border border-field bg-surface px-3 py-2 text-body text-ink placeholder:text-muted hover:border-ink";
@@ -48,6 +54,27 @@ export function Field({
         className={`${controlClass} min-h-11`}
         {...props}
       />
+    </Labeled>
+  );
+}
+
+export function SelectField({
+  label,
+  hint,
+  children,
+  ...props
+}: Shared & SelectHTMLAttributes<HTMLSelectElement>) {
+  const { id, hintId } = useFieldIds(hint);
+  return (
+    <Labeled label={label} hint={hint} id={id} hintId={hintId}>
+      <select
+        id={id}
+        aria-describedby={hintId}
+        className={`${controlClass} min-h-11`}
+        {...props}
+      >
+        {children}
+      </select>
     </Labeled>
   );
 }

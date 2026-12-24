@@ -10,6 +10,15 @@ export function plainReason(error: string | null | undefined): string {
   if (/rate limit/i.test(error)) {
     return "Gmail's sending limit was reached, so Dispatch stopped here.";
   }
+  if (/could not be reached/i.test(error)) {
+    return "Gmail could not be reached, so this email was not sent.";
+  }
+  if (/did not confirm/i.test(error)) {
+    return "Gmail did not confirm this email, so it may have been sent. Check your Sent folder.";
+  }
+  if (/line break/i.test(error)) {
+    return "The address or subject contains a line break, so this email was not sent.";
+  }
   const missing = error.match(/missing template variable\(s\): (.+)/i);
   if (missing) return `The message needs "${missing[1]}", but the list has no such column.`;
 

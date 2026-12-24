@@ -25,6 +25,7 @@ export const SAMPLE_VALUES: Record<ActionType, Record<string, string>> = {
     subject: "Your order is ready",
     body: "Hello Maria,\n\nYour order is ready to collect. Reply to this email if you have any questions.",
   },
+  send_invoice_reminders: {},
   create_calendar_event: {},
   create_notion_page: {},
 };

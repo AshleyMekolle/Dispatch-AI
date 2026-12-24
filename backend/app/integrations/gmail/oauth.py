@@ -18,7 +18,7 @@ from urllib.parse import urlencode
 import httpx
 
 from app.core.config import Settings
-from app.integrations.gmail.errors import GmailAuthError
+from app.integrations.gmail.errors import GmailAuthError, GmailUnreachableError
 
 _AUTHORIZATION_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
 _TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
@@ -69,16 +69,19 @@ class GoogleOAuthClient:
         return _parse_token_response(response, require_refresh_token=True)
 
     async def refresh_access_token(self, refresh_token: str) -> GoogleTokenResponse:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await client.post(
-                _TOKEN_ENDPOINT,
-                data={
-                    "refresh_token": refresh_token,
-                    "client_id": self._client_id,
-                    "client_secret": self._client_secret,
-                    "grant_type": "refresh_token",
-                },
-            )
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                response = await client.post(
+                    _TOKEN_ENDPOINT,
+                    data={
+                        "refresh_token": refresh_token,
+                        "client_id": self._client_id,
+                        "client_secret": self._client_secret,
+                        "grant_type": "refresh_token",
+                    },
+                )
+        except httpx.HTTPError as exc:
+            raise GmailUnreachableError("Gmail could not be reached") from exc
         return _parse_token_response(response, require_refresh_token=False)
 
     async def fetch_user_email(self, access_token: str) -> str | None:

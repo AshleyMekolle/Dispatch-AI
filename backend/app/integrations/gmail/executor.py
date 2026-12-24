@@ -1,6 +1,6 @@
 """``ActionExecutor`` implementations that send real email through Gmail.
 
-These two classes are the only things in this package ``WorkflowService``
+These classes are the only things in this package ``WorkflowService``
 ever reaches, indirectly, through ``app.integrations.registry`` — everything
 else here composes connection resolution, the API client, and template
 rendering behind the generic ``ActionExecutor`` protocol.
@@ -9,15 +9,31 @@ rendering behind the generic ``ActionExecutor`` protocol.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from functools import partial
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.integrations.action_executor import ActionExecutionResult
 from app.integrations.gmail.client import GmailClient
 from app.integrations.gmail.connection_service import GmailConnectionService
-from app.integrations.gmail.errors import GmailError, GmailRateLimitError
+from app.integrations.gmail.errors import (
+    GmailError,
+    GmailRateLimitError,
+    GmailUnconfirmedError,
+    GmailUnreachableError,
+)
 from app.integrations.gmail.templating import MissingTemplateVariablesError, render_template
-from app.services.action_registry import RecipientIn, SendBulkEmailParams, SendEmailParams
+from app.services.action_registry import (
+    RecipientIn,
+    ReminderMessage,
+    SendBulkEmailParams,
+    SendEmailParams,
+    SendInvoiceRemindersParams,
+)
+
+_MAX_CONNECTION_FAILURES = 3
 
 
 class GmailSendEmailExecutor:
@@ -56,21 +72,31 @@ class GmailSendEmailExecutor:
         )
 
 
-class GmailSendBulkEmailExecutor:
+@dataclass(frozen=True)
+class _Outgoing:
+    """One email in a batch. ``compose`` returns its subject and body, and may
+    raise ``MissingTemplateVariablesError`` for this person only.
+    """
+
+    email: str
+    compose: Callable[[], tuple[str, str]]
+
+
+class _GmailBatchExecutor:
+    """Sends a list of emails one by one and records what happened to each."""
+
     def __init__(self, session: AsyncSession) -> None:
         self._connections = GmailConnectionService(session)
         self._client = GmailClient()
 
-    async def execute(
+    async def _send_batch(
         self,
+        emails: list[_Outgoing],
         *,
         organization_id: uuid.UUID,
         user_id: uuid.UUID,
-        params: dict,
         previous_result: dict | None,
     ) -> ActionExecutionResult:
-        parsed = SendBulkEmailParams.model_validate(params)
-
         # Idempotency: carry forward every recipient a prior attempt already
         # sent to (so a retried step never double-sends); recipients that
         # previously failed are retried fresh below rather than kept stale.
@@ -88,25 +114,24 @@ class GmailSendBulkEmailExecutor:
         except GmailError as exc:
             return ActionExecutionResult(
                 succeeded=False,
-                result=_summarize(parsed.recipients, results),
+                result=_summarize(len(emails), results),
                 error_message=str(exc),
             )
 
-        for recipient in parsed.recipients:
-            if recipient.email in already_sent:
+        connection_failures = 0
+        for outgoing in emails:
+            if outgoing.email in already_sent:
                 continue
 
-            variables = _template_variables(recipient)
             try:
-                subject = render_template(parsed.subject, variables)
-                body = render_template(parsed.body, variables)
+                subject, body = outgoing.compose()
             except MissingTemplateVariablesError as exc:
-                results.append({"email": recipient.email, "status": "failed", "error": str(exc)})
+                results.append({"email": outgoing.email, "status": "failed", "error": str(exc)})
                 continue
 
             try:
                 sent = await self._client.send_message(
-                    access_token=access_token, to=recipient.email, subject=subject, body=body
+                    access_token=access_token, to=outgoing.email, subject=subject, body=body
                 )
             except GmailRateLimitError as exc:
                 # Stop the whole batch rather than hammering an
@@ -114,25 +139,90 @@ class GmailSendBulkEmailExecutor:
                 # untouched in ``results`` (not recorded as failed), so a
                 # future retry — which feeds this step's ``result`` back in
                 # as ``previous_result`` — resumes instead of restarting.
-                results.append({"email": recipient.email, "status": "failed", "error": str(exc)})
+                results.append({"email": outgoing.email, "status": "failed", "error": str(exc)})
                 break
+            except (GmailUnreachableError, GmailUnconfirmedError) as exc:
+                # One lost connection can be a blip. Several in a row means
+                # Gmail is down, and waiting for a timeout on every remaining
+                # person could take hours.
+                results.append({"email": outgoing.email, "status": "failed", "error": str(exc)})
+                connection_failures += 1
+                if connection_failures == _MAX_CONNECTION_FAILURES:
+                    break
             except GmailError as exc:
-                results.append({"email": recipient.email, "status": "failed", "error": str(exc)})
-                continue
+                results.append({"email": outgoing.email, "status": "failed", "error": str(exc)})
+                connection_failures = 0
             else:
                 results.append(
                     {
-                        "email": recipient.email,
+                        "email": outgoing.email,
                         "status": "sent",
                         "provider_message_id": sent.message_id,
                     }
                 )
+                connection_failures = 0
 
         # The step itself succeeds as long as it ran and produced a
         # structured per-recipient outcome — a handful of bad addresses
         # among hundreds of good ones is not a step failure, it's data in
         # ``results`` for the caller to inspect.
-        return ActionExecutionResult(succeeded=True, result=_summarize(parsed.recipients, results))
+        return ActionExecutionResult(succeeded=True, result=_summarize(len(emails), results))
+
+
+class GmailSendBulkEmailExecutor(_GmailBatchExecutor):
+    async def execute(
+        self,
+        *,
+        organization_id: uuid.UUID,
+        user_id: uuid.UUID,
+        params: dict,
+        previous_result: dict | None,
+    ) -> ActionExecutionResult:
+        parsed = SendBulkEmailParams.model_validate(params)
+
+        def compose(recipient: RecipientIn) -> tuple[str, str]:
+            variables = _template_variables(recipient)
+            return (
+                render_template(parsed.subject, variables),
+                render_template(parsed.body, variables),
+            )
+
+        return await self._send_batch(
+            [
+                _Outgoing(recipient.email, partial(compose, recipient))
+                for recipient in parsed.recipients
+            ],
+            organization_id=organization_id,
+            user_id=user_id,
+            previous_result=previous_result,
+        )
+
+
+class GmailSendInvoiceRemindersExecutor(_GmailBatchExecutor):
+    """Sends the exact text stored in the approved plan. It never fills in a
+    template or looks at an invoice, so nothing can differ from what the owner
+    approved.
+    """
+
+    async def execute(
+        self,
+        *,
+        organization_id: uuid.UUID,
+        user_id: uuid.UUID,
+        params: dict,
+        previous_result: dict | None,
+    ) -> ActionExecutionResult:
+        parsed = SendInvoiceRemindersParams.model_validate(params)
+
+        def compose(message: ReminderMessage) -> tuple[str, str]:
+            return message.subject, message.body
+
+        return await self._send_batch(
+            [_Outgoing(message.email, partial(compose, message)) for message in parsed.messages],
+            organization_id=organization_id,
+            user_id=user_id,
+            previous_result=previous_result,
+        )
 
 
 def _template_variables(recipient: RecipientIn) -> dict[str, str]:
@@ -140,10 +230,10 @@ def _template_variables(recipient: RecipientIn) -> dict[str, str]:
     return {"email": recipient.email, **{key: str(value) for key, value in extra.items()}}
 
 
-def _summarize(recipients: list[RecipientIn], results: list[dict]) -> dict:
+def _summarize(total: int, results: list[dict]) -> dict:
     succeeded = sum(1 for entry in results if entry["status"] == "sent")
     return {
-        "total": len(recipients),
+        "total": total,
         "succeeded": succeeded,
         "failed": len(results) - succeeded,
         "results": results,

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ActionForm } from "@/components/app/workspace/action-form";
 import { ActionPicker } from "@/components/app/workspace/action-picker";
-import { actionFor, type ActionType } from "@/components/app/workspace/action-registry";
+import { actionFor, DEMO_ACTIONS, type ActionType } from "@/components/app/workspace/action-registry";
 import { PlanReview } from "@/components/plan/plan-review";
 import { RunResults } from "@/components/plan/run-results";
 import { Button, PageHeader } from "@/components/ui";
@@ -140,7 +140,7 @@ export function DemoWorkspace({ initialAction }: { initialAction: ActionType }) 
           title="Choose a sample task"
           subtitle="Each one opens a plan that is ready to review."
         />
-        <ActionPicker onPick={start} />
+        <ActionPicker actions={DEMO_ACTIONS} onPick={start} />
       </div>
     );
   }

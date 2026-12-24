@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useState } from "react";
-import { ArrowLeft, Upload } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { MessagePreview } from "@/components/plan/message-preview";
-import { Button, Field, Notice, TextareaField } from "@/components/ui";
+import { Button, Field, FilePicker, Notice, TextareaField } from "@/components/ui";
 import {
   parseRecipients,
   type NormalizedRecipient,
@@ -47,7 +47,6 @@ export function ActionForm({
   const [error, setError] = useState<{ title: string; detail: string } | null>(null);
   // Which field a column button adds to: wherever the person was last typing.
   const [lastFocusedField, setLastFocusedField] = useState<"subject" | "body">("body");
-  const uploadHintId = useId();
 
   const isBulkEmail = actionType === "send_bulk_email";
   const recipients = sampleRecipients ?? parseResult?.recipients ?? NO_RECIPIENTS;
@@ -56,10 +55,7 @@ export function ActionForm({
   const unusableColumns = columns.filter((c) => !isUsableColumn(c));
   const firstRecipient = recipients[0];
 
-  async function handleRecipientFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = ""; // allow choosing the same file again after fixing it
-    if (!file) return;
+  async function handleRecipientFile(file: File) {
     setError(null);
     setParsing(true);
     setFileName(file.name);
@@ -168,31 +164,13 @@ export function ActionForm({
                   </p>
                 </div>
               ) : (
-                <div>
-                  <p className="mb-1 font-medium text-ink">{field.label}</p>
-                  <label className="flex min-h-11 items-center gap-3 rounded-base border border-dashed border-field px-4 py-4 text-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue hover:border-ink">
-                    <Upload className="size-5 shrink-0 text-muted" aria-hidden="true" />
-                    <span className="min-w-0 break-words">
-                      {parsing
-                        ? "Reading your file"
-                        : parseResult
-                          ? "Choose a different file"
-                          : "Choose a CSV or Excel (.xlsx) file"}
-                    </span>
-                    <input
-                      type="file"
-                      accept=".csv,.xlsx"
-                      className="sr-only"
-                      aria-describedby={uploadHintId}
-                      onChange={handleRecipientFile}
-                      disabled={parsing}
-                    />
-                  </label>
-                  <p id={uploadHintId} className="mt-1 text-detail text-muted">
-                    The file needs a column called email. Other columns, such as name or company,
-                    can be used in your message.
-                  </p>
-                </div>
+                <FilePicker
+                  label={field.label}
+                  hint="The file needs a column called email. Other columns, such as name or company, can be used in your message."
+                  loading={parsing}
+                  chosen={parseResult !== null}
+                  onChoose={handleRecipientFile}
+                />
               )}
 
               {parseResult && (

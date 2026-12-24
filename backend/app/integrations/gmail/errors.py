@@ -24,6 +24,20 @@ class GmailRateLimitError(GmailError):
     """The Gmail API returned 429; caller should stop and not retry immediately."""
 
 
+class GmailUnreachableError(GmailError):
+    """No connection could be made, so this email was certainly not sent."""
+
+
+class GmailUnconfirmedError(GmailError):
+    """The request went out but no usable answer came back. The email may or
+    may not have been sent, so it must never be repeated automatically.
+    """
+
+
+class GmailInvalidMessageError(GmailError):
+    """The email itself cannot be built, for example a line break in the subject."""
+
+
 class GmailAPIError(GmailError):
     """Any other non-success response from the Gmail API."""
 

@@ -5,13 +5,15 @@ import { readEmailPlan } from "@/lib/plan";
 export type ResultRow = {
   email: string;
   name: string | null;
-  outcome: "sent" | "failed" | "not_attempted";
+  outcome: "sent" | "failed" | "unconfirmed" | "not_attempted";
   reason: string | null;
 };
 
 export type RunResult = {
   sent: number;
   failed: number;
+  /** Gmail or Dispatch cannot say whether these were sent. */
+  unconfirmed: number;
   notAttempted: number;
   rows: ResultRow[];
   /** Why the whole run stopped, when it was not about one person. */
@@ -19,6 +21,16 @@ export type RunResult = {
 };
 
 type StoredResult = { email: string; status: string; error?: string };
+
+/** The server could not tell whether the email went out. */
+const UNCONFIRMED = /did not confirm|stopped unexpectedly/i;
+
+function failure(error: string | null | undefined): Pick<ResultRow, "outcome" | "reason"> {
+  return {
+    outcome: UNCONFIRMED.test(error ?? "") ? "unconfirmed" : "failed",
+    reason: plainReason(error),
+  };
+}
 
 /** One row per person on the plan. Null for tasks that are not email. */
 export function readRunResult(workflow: Workflow, execution: Execution): RunResult | null {
@@ -36,8 +48,7 @@ export function readRunResult(workflow: Workflow, execution: Execution): RunResu
     rows = plan.recipients.map(({ email, name }) => ({
       email,
       name,
-      outcome: sent ? "sent" : "failed",
-      reason: sent ? null : plainReason(stepError),
+      ...(sent ? { outcome: "sent", reason: null } : failure(stepError)),
     }));
   } else {
     const stored = new Map(
@@ -50,6 +61,14 @@ export function readRunResult(workflow: Workflow, execution: Execution): RunResu
     // After a rate limit the server stops, and leaves everyone else unrecorded.
     rows = plan.recipients.map(({ email, name }) => {
       const result = stored.get(email.toLowerCase());
+      if (!result && UNCONFIRMED.test(stepError ?? "")) {
+        return {
+          email,
+          name,
+          outcome: "unconfirmed",
+          reason: "This email may have been sent. Check your Gmail Sent folder.",
+        };
+      }
       if (!result) {
         return {
           email,
@@ -62,8 +81,7 @@ export function readRunResult(workflow: Workflow, execution: Execution): RunResu
       return {
         email,
         name,
-        outcome: sent ? "sent" : "failed",
-        reason: sent ? null : plainReason(result.error),
+        ...(sent ? { outcome: "sent", reason: null } : failure(result.error)),
       };
     });
   }
@@ -72,6 +90,7 @@ export function readRunResult(workflow: Workflow, execution: Execution): RunResu
   return {
     sent: count("sent"),
     failed: count("failed"),
+    unconfirmed: count("unconfirmed"),
     notAttempted: count("not_attempted"),
     rows,
     stopped,
