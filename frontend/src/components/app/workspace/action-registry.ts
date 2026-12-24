@@ -1,5 +1,3 @@
-import type { AppName } from "@/components/app-icon";
-
 export type ActionType =
   | "send_email"
   | "send_bulk_email"
@@ -22,11 +20,13 @@ export type ActionConfig = {
   type: ActionType;
   label: string;
   description: string;
-  app: AppName;
-  /** true when the run really talks to the provider; false when it is simulated. */
+  app: string;
+  /**
+   * true when the run really talks to the provider. Simulated tasks stay here so
+   * old runs remain readable in History, but they are not offered anywhere.
+   */
   live: boolean;
   fields: FieldConfig[];
-  summarize: (params: Record<string, unknown>) => string;
 };
 
 export const ACTIONS: ActionConfig[] = [
@@ -41,54 +41,54 @@ export const ACTIONS: ActionConfig[] = [
       { name: "subject", label: "Subject", kind: "text" },
       { name: "body", label: "Message", kind: "textarea" },
     ],
-    summarize: (p) => `Send an email to ${p.to ?? "someone"}: "${p.subject ?? "(no subject)"}"`,
   },
   {
     type: "send_bulk_email",
     label: "Send a bulk email",
-    description: "Upload a spreadsheet and send each person their own email, with their name filled in.",
+    description: "Upload a spreadsheet and send each person their own email, with their details filled in.",
     app: "Gmail",
     live: true,
     fields: [
       { name: "recipients", label: "Recipient list", kind: "recipients" },
-      { name: "subject", label: "Subject", kind: "text", placeholder: "Welcome {{name}}" },
+      { name: "subject", label: "Subject", kind: "text", placeholder: "Thank you, {{name}}" },
       {
         name: "body",
         label: "Message",
         kind: "textarea",
-        placeholder: "Hi {{name}}, welcome to Dispatch.",
+        placeholder: "Hi {{name}}, thank you for your order.",
       },
     ],
-    summarize: (p) => {
-      const count = Array.isArray(p.recipients) ? p.recipients.length : 0;
-      return `Send a bulk email to ${count} recipient${count === 1 ? "" : "s"}: "${p.subject ?? "(no subject)"}"`;
-    },
   },
   {
     type: "create_calendar_event",
     label: "Create a calendar event",
-    description: "Add an event to Google Calendar. Runs in simulated mode for now.",
+    description: "Add an event to Google Calendar. The run is simulated.",
     app: "Google Calendar",
     live: false,
     fields: [
       { name: "title", label: "Title", kind: "text" },
       { name: "start_time", label: "Date & time", kind: "datetime-local" },
     ],
-    summarize: (p) => `Create a calendar event: "${p.title ?? "Untitled event"}"`,
   },
   {
     type: "create_notion_page",
     label: "Create a Notion page",
-    description: "Add a new page to Notion. Runs in simulated mode for now.",
+    description: "Add a new page to Notion. The run is simulated.",
     app: "Notion",
     live: false,
     fields: [
       { name: "title", label: "Title", kind: "text" },
       { name: "content", label: "Content", kind: "textarea" },
     ],
-    summarize: (p) => `Create a Notion page: "${p.title ?? "Untitled page"}"`,
   },
 ];
+
+/** The tasks people can start. Simulated tasks are left out. */
+export const PICKABLE_ACTIONS = ACTIONS.filter((a) => a.live);
+
+export function isPickable(type: string | null | undefined): type is ActionType {
+  return PICKABLE_ACTIONS.some((a) => a.type === type);
+}
 
 export function actionFor(type: ActionType): ActionConfig {
   const action = ACTIONS.find((a) => a.type === type);

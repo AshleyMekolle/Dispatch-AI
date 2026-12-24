@@ -1,33 +1,27 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LoaderCircle } from "lucide-react";
 
 type ButtonProps = {
   children: ReactNode;
   href?: string;
   onClick?: () => void;
-  type?: "button" | "submit" | "reset";
-  variant?: "primary" | "secondary" | "ghost" | "danger-ghost";
-  size?: "sm" | "md" | "lg";
-  className?: string;
+  type?: "button" | "submit";
+  /** Use one "primary" per screen. Everything else is "outline" or "text". */
+  variant?: "primary" | "outline" | "text";
+  /** Shows a spinner and blocks clicks while a request is in progress. */
+  loading?: boolean;
   disabled?: boolean;
+  fullWidth?: boolean;
 };
 
 const base =
-  "inline-flex items-center justify-center gap-2 font-medium tracking-[-0.01em] transition-all duration-150 rounded-lg whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-base border px-4 py-2 text-center text-body font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 
 const variants = {
-  primary:
-    "bg-primary text-white hover:bg-primary-hover shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_1px_2px_rgb(17_17_17/0.12)]",
-  secondary:
-    "bg-surface text-ink border border-line hover:border-[#d8d4cb] hover:bg-[#fbfaf8] shadow-[0_1px_2px_rgb(17_17_17/0.04)]",
-  ghost: "text-muted hover:text-ink hover:bg-ink/[0.04]",
-  "danger-ghost": "text-danger hover:bg-danger/[0.06]",
-};
-
-const sizes = {
-  sm: "h-8 px-3 text-[13px]",
-  md: "h-9.5 px-4 text-sm",
-  lg: "h-11 px-5 text-[15px]",
+  primary: "border-blue bg-blue text-surface hover:border-blue-strong hover:bg-blue-strong",
+  outline: "border-field bg-surface text-ink hover:border-ink",
+  text: "border-transparent text-blue underline underline-offset-4 hover:text-blue-strong",
 };
 
 export function Button({
@@ -36,20 +30,27 @@ export function Button({
   onClick,
   type = "button",
   variant = "primary",
-  size = "md",
-  className = "",
-  disabled,
+  loading = false,
+  disabled = false,
+  fullWidth = false,
 }: ButtonProps) {
-  const cls = `${base} ${variants[variant]} ${sizes[size]} ${className}`;
+  const className = `${base} ${variants[variant]} ${fullWidth ? "w-full" : ""}`;
   if (href) {
     return (
-      <Link href={href} className={cls}>
+      <Link href={href} className={className}>
         {children}
       </Link>
     );
   }
   return (
-    <button type={type} onClick={onClick} disabled={disabled} className={cls}>
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={className}
+    >
+      {loading && <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden="true" />}
       {children}
     </button>
   );

@@ -18,8 +18,9 @@ interface.
 
 ## What is simulated or not built
 
-- **Google Calendar and Notion** actions can be created and approved, but their
-  run step is simulated (the result says so). No real API calls are made.
+- **Google Calendar and Notion** runs are simulated (the result says so). No real
+  API calls are made. The app no longer offers these tasks, but their code is
+  still here and old runs stay in History.
 - **Plain-English input** is not built yet. Today you pick an action and fill a
   form. There is no AI model in the project.
 - Multi-step plans, retries, cancellation and a background worker are not built.

@@ -15,6 +15,11 @@ Useful pages:
 - `/login`, `/signup` and the signed-in app (`/dashboard`, `/automations`, `/history` and more).
   These need the backend running.
 
+Design: colors, type sizes and the 6px corner are defined once in
+`src/app/globals.css`, and Tailwind's own palette is switched off, so use names
+like `bg-surface` and `text-muted`. Every plan is shown with the shared `Docket`
+in `src/components/ui`. Use one `primary` button per screen.
+
 Browser requests go to `/api/backend/*`, a route handler that adds the session
 token from an httpOnly cookie and forwards to the API, so tokens never reach
 browser JavaScript. `src/middleware.ts` refreshes the session when it expires.

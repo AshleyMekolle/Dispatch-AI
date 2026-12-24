@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Loader2 } from "lucide-react";
-import { Button, Field } from "@/components/ui";
+import { Button, Field, Notice } from "@/components/ui";
 import { AuthShell } from "@/components/auth/auth-shell";
 
 export default function LoginPage() {
@@ -22,10 +20,17 @@ export default function LoginPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
-    });
+    }).catch(() => null);
+    if (!response) {
+      setError("Dispatch could not be reached. Check your connection, then try again.");
+      setLoading(false);
+      return;
+    }
     if (!response.ok) {
       const data = await response.json().catch(() => null);
-      setError(data?.error ?? "Something went wrong. Try again.");
+      setError(
+        typeof data?.error === "string" ? data.error : "Check your details, then try again.",
+      );
       setLoading(false);
       return;
     }
@@ -35,18 +40,11 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      title="Welcome back"
-      subtitle="Sign in to your Dispatch workspace."
-      footer={
-        <>
-          Don&apos;t have an account?{" "}
-          <Link href="/signup" className="font-medium text-primary hover:text-primary-hover">
-            Sign up
-          </Link>
-        </>
-      }
+      title="Sign in"
+      subtitle="Open your Dispatch workspace."
+      other={{ question: "No account yet?", label: "Create account", href: "/signup" }}
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-5">
         <Field
           label="Email"
           type="email"
@@ -64,10 +62,11 @@ export default function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
         />
         {error && (
-          <p className="rounded-lg bg-danger/10 px-3 py-2 text-[13px] text-danger">{error}</p>
+          <Notice tone="danger" title="You are not signed in">
+            {error}
+          </Notice>
         )}
-        <Button type="submit" className="w-full" disabled={loading}>
-          {loading && <Loader2 className="size-4 animate-spin" />}
+        <Button type="submit" fullWidth loading={loading}>
           Sign in
         </Button>
       </form>

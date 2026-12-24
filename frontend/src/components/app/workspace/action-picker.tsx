@@ -1,37 +1,41 @@
-import { ArrowRight } from "lucide-react";
-import { AppIcon } from "@/components/app-icon";
-import { Badge } from "@/components/ui";
-import { ACTIONS, type ActionType } from "./action-registry";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { PICKABLE_ACTIONS, type ActionConfig, type ActionType } from "./action-registry";
 
-export function ActionPicker({ onPick }: { onPick: (type: ActionType) => void }) {
+const rowClass =
+  "flex w-full items-center justify-between gap-4 px-5 py-4 text-left -outline-offset-2 hover:bg-paper";
+
+function RowContent({ action }: { action: ActionConfig }) {
   return (
-    <div className="grid gap-3.5 sm:grid-cols-2">
-      {ACTIONS.map((action) => (
-        <button
-          key={action.type}
-          onClick={() => onPick(action.type)}
-          className="group flex flex-col items-start gap-3 rounded-2xl border border-line bg-surface p-5 text-left shadow-card transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35"
-        >
-          <span className="flex w-full items-start justify-between gap-3">
-            <AppIcon app={action.app} size="lg" />
-            <Badge tone={action.live ? "success" : "pending"}>
-              {action.live ? "Runs for real" : "Simulated"}
-            </Badge>
-          </span>
-          <span>
-            <span className="block text-[14.5px] font-semibold tracking-tight text-ink">
-              {action.label}
-            </span>
-            <span className="mt-1 block text-[13px] leading-relaxed text-muted">
-              {action.description}
-            </span>
-          </span>
-          <span className="mt-auto flex items-center gap-1 pt-1 text-[12.5px] font-medium text-primary">
-            Start
-            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-          </span>
-        </button>
+    <>
+      <span className="min-w-0">
+        <span className="block font-medium text-blue">{action.label}</span>
+        <span className="block text-detail text-muted">{action.description}</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-blue" aria-hidden="true" />
+    </>
+  );
+}
+
+/** The list of tasks, as buttons (`onPick`) or as links (`hrefFor`). */
+export function ActionPicker(
+  props: { onPick: (type: ActionType) => void } | { hrefFor: (type: ActionType) => string },
+) {
+  return (
+    <ul className="divide-y divide-line overflow-hidden rounded-base border border-field bg-surface">
+      {PICKABLE_ACTIONS.map((action) => (
+        <li key={action.type}>
+          {"onPick" in props ? (
+            <button type="button" onClick={() => props.onPick(action.type)} className={rowClass}>
+              <RowContent action={action} />
+            </button>
+          ) : (
+            <Link href={props.hrefFor(action.type)} className={rowClass}>
+              <RowContent action={action} />
+            </Link>
+          )}
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { DemoWorkspace } from "@/components/demo/demo-workspace";
-import { ACTIONS, type ActionType } from "@/components/app/workspace/action-registry";
+import { isPickable } from "@/components/app/workspace/action-registry";
 import { Logo } from "@/components/logo";
-import { Badge, Button } from "@/components/ui";
+import { SkipLink } from "@/components/skip-link";
+import { Button } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Demo",
   description:
-    "Walk through Dispatch with sample data: fill in a task, check the plan, approve it and see the result. Nothing is sent.",
+    "Review a sample bulk email plan, approve it, and see the results per person. Sample data. Nothing is sent.",
 };
 
 export default async function DemoPage({
@@ -17,36 +17,23 @@ export default async function DemoPage({
   searchParams: Promise<{ action?: string }>;
 }) {
   const { action } = await searchParams;
-  const initialAction = ACTIONS.some((a) => a.type === action)
-    ? (action as ActionType)
-    : null;
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
+    <div className="min-h-screen">
+      <SkipLink />
       <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <Logo />
-          <div className="flex items-center gap-2">
-            <Badge tone="accent" className="hidden sm:inline-flex">
-              Demo with sample data
-            </Badge>
-            <Link
-              href="/case-study"
-              className="hidden px-2 text-[13px] font-medium text-muted hover:text-ink sm:inline"
-            >
-              Case study
-            </Link>
-            <Button href="/signup" variant="secondary" size="sm">
-              Create account
-            </Button>
-          </div>
+          <Button href="/signup" variant="outline">
+            Create account
+          </Button>
         </div>
       </header>
-      <p className="border-b border-line px-4 py-2.5 text-center text-[13px] text-muted">
-        This is a demo with sample data. Nothing is sent and nothing is saved.
+      <p className="sticky top-0 z-30 border-b border-field bg-surface px-4 py-2 text-center font-medium text-ink">
+        Sample data. Nothing is sent.
       </p>
-      <main id="main" className="flex min-h-0 flex-1 flex-col">
-        <DemoWorkspace initialAction={initialAction} />
+      <main id="main" className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        <DemoWorkspace initialAction={isPickable(action) ? action : "send_bulk_email"} />
       </main>
     </div>
   );

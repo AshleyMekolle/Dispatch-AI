@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import type { Connection, ExecutionSummary, WorkflowSummary } from "@/lib/api";
 import { ACCESS_TOKEN_COOKIE, backendUrl } from "@/lib/session";
 
+/** Null means the request failed, so pages can tell an error from an empty list. */
 async function serverRequest<T>(path: string): Promise<T | null> {
   const store = await cookies();
   const accessToken = store.get(ACCESS_TOKEN_COOKIE)?.value;
@@ -15,14 +16,14 @@ async function serverRequest<T>(path: string): Promise<T | null> {
   return response.json();
 }
 
-export async function getWorkflowsServer(): Promise<WorkflowSummary[]> {
-  return (await serverRequest<WorkflowSummary[]>("/workflows?limit=500")) ?? [];
+export async function getWorkflowsServer(): Promise<WorkflowSummary[] | null> {
+  return serverRequest<WorkflowSummary[]>("/workflows?limit=500");
 }
 
-export async function getExecutionsServer(): Promise<ExecutionSummary[]> {
-  return (await serverRequest<ExecutionSummary[]>("/workflows/executions?limit=500")) ?? [];
+export async function getExecutionsServer(): Promise<ExecutionSummary[] | null> {
+  return serverRequest<ExecutionSummary[]>("/workflows/executions?limit=500");
 }
 
-export async function getConnectionsServer(): Promise<Connection[]> {
-  return (await serverRequest<Connection[]>("/connections")) ?? [];
+export async function getConnectionsServer(): Promise<Connection[] | null> {
+  return serverRequest<Connection[]>("/connections");
 }
