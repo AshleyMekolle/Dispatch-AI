@@ -8,6 +8,8 @@ export type RecipientCheck = Recipient & {
   missing: string[];
   /** Columns that are empty. The email is sent with a gap. */
   blank: string[];
+  /** This person's finished text, when the plan stores one per person. */
+  message?: { subject: string; body: string };
 };
 
 export type Problem = { tone: "danger" | "warning"; title: string; detail: string };
@@ -15,12 +17,15 @@ export type Problem = { tone: "danger" | "warning"; title: string; detail: strin
 export type EmailPlan = {
   /** False for a single email, which is sent exactly as typed. */
   personalized: boolean;
-  subject: string;
+  /** Null when each person has their own. */
+  subject: string | null;
   body: string;
   recipients: RecipientCheck[];
   /** How many emails the server will try to send. */
   sendable: number;
   problems: Problem[];
+  /** The day the invoices were checked, for invoice reminders. */
+  checked?: { on: string; timezone: string };
 };
 
 const NAME_COLUMNS = ["name", "full_name", "full name", "first_name", "first name"];
@@ -62,6 +67,31 @@ export function readEmailPlan(step: WorkflowStep): EmailPlan | null {
       recipients: [{ ...recipient, missing: [], blank: [] }],
       sendable: 1,
       problems: [],
+    };
+  }
+  if (step.action_type === "send_invoice_reminders") {
+    const messages = params.messages as {
+      email: string;
+      customer_name: string;
+      subject: string;
+      body: string;
+    }[];
+    const sameSubject = messages.every((m) => m.subject === messages[0].subject);
+    return {
+      personalized: false,
+      subject: sameSubject ? messages[0].subject : null,
+      body: "",
+      recipients: messages.map((m) => ({
+        email: m.email,
+        name: m.customer_name,
+        values: {},
+        missing: [],
+        blank: [],
+        message: { subject: m.subject, body: m.body },
+      })),
+      sendable: messages.length,
+      problems: [],
+      checked: { on: String(params.checked_on), timezone: String(params.timezone) },
     };
   }
   if (step.action_type !== "send_bulk_email") return null;

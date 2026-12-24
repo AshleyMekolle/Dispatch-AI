@@ -1,0 +1,19 @@
+Customer,Email,Invoice number,Balance due,Currency,Due date,Status
+Acme Bakery,acme@example.com,INV-1001,1250.50,USD,2025-01-15,unpaid
+Acme Bakery,acme@example.com,INV-1002,80,EUR,2025-02-20,
+Beta Print Shop,beta@example.com,INV-1003,"1,250.50",USD,2025-03-01,Partially paid
+Cedar Flowers,cedar@example.com,INV-1004,75.5,USD,03/04/2025,overdue
+Beta Print Shop,beta@example.com,INV-1003,"1,250.50",USD,2025-03-01,Partially paid
+Delta Motors,delta@example.com,INV-1005,300,USD,2025-01-10,PAID
+Echo Studio,echo@example.com,INV-1006,0,USD,2025-01-10,unpaid
+Future Foods,future@example.com,INV-1007,500,USD,2099-12-31,unpaid
+Gamma Tools,gamma-at-example,INV-1008,40,USD,2025-01-10,unpaid
+Harbor Cafe,harbor@example.com,,60,USD,2025-01-10,unpaid
+Iris Salon,iris@example.com,INV-1010,-25,USD,2025-01-10,unpaid
+Juniper Books,juniper@example.com,INV-1011,"1,250",USD,2025-01-10,unpaid
+Kite Travel,kite@example.com,INV-1012,90,USD,2025-01-10,disputed
+Lotus Spa,lotus@example.com,INV-1013,100,USD,2025-01-10,unpaid
+Lotus Spa,lotus@example.com,INV-1013,150,USD,2025-01-10,unpaid
+Maple Homes,office@example.com,INV-1014,110,USD,2025-01-10,unpaid
+Maple Rentals,office@example.com,INV-1015,120,USD,2025-01-10,unpaid
+Nova Gym,nova@example.com,INV-1016,30,XYZ,2025-01-10,unpaid

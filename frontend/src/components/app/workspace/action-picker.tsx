@@ -19,11 +19,14 @@ function RowContent({ action }: { action: ActionConfig }) {
 
 /** The list of tasks, as buttons (`onPick`) or as links (`hrefFor`). */
 export function ActionPicker(
-  props: { onPick: (type: ActionType) => void } | { hrefFor: (type: ActionType) => string },
+  props: { actions?: ActionConfig[] } & (
+    | { onPick: (type: ActionType) => void }
+    | { hrefFor: (type: ActionType) => string }
+  ),
 ) {
   return (
     <ul className="divide-y divide-line overflow-hidden rounded-base border border-field bg-surface">
-      {PICKABLE_ACTIONS.map((action) => (
+      {(props.actions ?? PICKABLE_ACTIONS).map((action) => (
         <li key={action.type}>
           {"onPick" in props ? (
             <button type="button" onClick={() => props.onPick(action.type)} className={rowClass}>

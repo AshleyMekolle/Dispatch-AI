@@ -19,7 +19,9 @@ from app.models.workflow import Workflow, WorkflowStep, WorkflowVersion
 from app.repositories.workflow_repository import VersionAlreadyApprovedError
 from app.services.workflow_service import (
     InvalidActionParamsError,
+    PlanChangedError,
     UnknownActionTypeError,
+    WorkflowAlreadyRunError,
     WorkflowNotApprovedError,
     WorkflowNotFoundError,
     WorkflowService,
@@ -97,7 +99,7 @@ def _step_out(step: WorkflowStep) -> StepOut:
     )
 
 
-def _workflow_out(
+def workflow_out(
     workflow: Workflow, version: WorkflowVersion, steps: list[WorkflowStep]
 ) -> WorkflowOut:
     return WorkflowOut(
@@ -139,7 +141,7 @@ async def create_workflow(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unknown action type") from None
     except InvalidActionParamsError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, exc.errors) from None
-    return _workflow_out(workflow, version, steps)
+    return workflow_out(workflow, version, steps)
 
 
 @router.get("", response_model=list[WorkflowSummary])
@@ -200,7 +202,7 @@ async def get_workflow(
         workflow, version = await service.get_for_user(user, workflow_id)
     except WorkflowNotFoundError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Workflow not found") from None
-    return _workflow_out(workflow, version, version.steps)
+    return workflow_out(workflow, version, version.steps)
 
 
 @router.post("/{workflow_id}/approve", response_model=WorkflowOut)
@@ -215,7 +217,7 @@ async def approve_workflow(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Workflow not found") from None
     except VersionAlreadyApprovedError:
         raise HTTPException(status.HTTP_409_CONFLICT, "Workflow is already approved") from None
-    return _workflow_out(workflow, version, version.steps)
+    return workflow_out(workflow, version, version.steps)
 
 
 @router.post("/{workflow_id}/executions", response_model=ExecutionOut)
@@ -231,6 +233,16 @@ async def execute_workflow(
     except WorkflowNotApprovedError:
         raise HTTPException(
             status.HTTP_409_CONFLICT, "Workflow must be approved before it can run"
+        ) from None
+    except WorkflowAlreadyRunError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This plan has already been run, so it was not sent again. See History.",
+        ) from None
+    except PlanChangedError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This plan is not the same as the one that was created, so nothing was sent.",
         ) from None
     steps_by_id = {step.id: step for step in workflow_steps}
     return ExecutionOut(

@@ -7,6 +7,7 @@ import { readRunResult, type ResultRow } from "@/lib/run-result";
 const OUTCOMES = {
   sent: { tone: "success", label: "Sent" },
   failed: { tone: "danger", label: "Failed" },
+  unconfirmed: { tone: "warning", label: "Not confirmed" },
   not_attempted: { tone: "off", label: "Not attempted" },
 } as const;
 
@@ -22,16 +23,21 @@ function Total({ value, label, className }: { value: number; label: string; clas
 export function ResultTotals({
   sent,
   failed,
+  unconfirmed = 0,
   notAttempted = 0,
 }: {
   sent: number;
   failed: number;
+  unconfirmed?: number;
   notAttempted?: number;
 }) {
   return (
     <dl className="flex flex-wrap gap-x-12 gap-y-3 px-5 py-4">
       <Total value={sent} label="Sent" className="text-success" />
       <Total value={failed} label="Failed" className={failed > 0 ? "text-danger" : "text-ink"} />
+      {unconfirmed > 0 && (
+        <Total value={unconfirmed} label="Not confirmed" className="text-warning" />
+      )}
       {notAttempted > 0 && (
         <Total value={notAttempted} label="Not attempted" className="text-ink" />
       )}
@@ -92,7 +98,11 @@ export function RunResults({
           <ResultTotals {...result} />
           {result.stopped && (
             <div className="px-5 py-4">
-              <Notice tone="danger" title="The run stopped before sending">
+              <Notice tone="danger" title={
+                  result.unconfirmed > 0
+                    ? "The run stopped unexpectedly"
+                    : "The run stopped before sending"
+                }>
                 {result.stopped}
               </Notice>
             </div>

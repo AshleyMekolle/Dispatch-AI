@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Docket, DocketRow, Notice, Stamp, StatusLabel } from "@/components/ui";
 import type { RecipientRowIssue, Workflow } from "@/lib/api";
+import { formatDay, isoDayIn } from "@/lib/format";
 import {
   describeSkippedRow,
   emails,
@@ -76,6 +77,37 @@ function RecipientsAndPreview({ plan }: { plan: EmailPlan }) {
   );
 }
 
+function onDayMayChange(notify: () => void) {
+  const timer = setInterval(notify, 60_000);
+  window.addEventListener("focus", notify);
+  return () => {
+    clearInterval(timer);
+    window.removeEventListener("focus", notify);
+  };
+}
+
+/** The day the invoices were checked, with a warning once that day is over. */
+function CheckedOn({ on, timezone }: { on: string; timezone: string }) {
+  const today = useSyncExternalStore(
+    onDayMayChange,
+    () => isoDayIn(timezone),
+    () => on,
+  );
+  return (
+    <div className="space-y-3">
+      <p>
+        {formatDay(on)}{" "}
+        <span className="text-muted">({timezone.replaceAll("_", " ")} time)</span>
+      </p>
+      {today > on && (
+        <Notice tone="warning" title="This list was checked on an earlier day">
+          Some customers may have paid since then. Start over with a fresh invoice list to be sure.
+        </Notice>
+      )}
+    </div>
+  );
+}
+
 export type ReviewPhase = "review" | "approved" | "running";
 
 /** The docket a person checks, approves, and then sends. */
@@ -86,6 +118,7 @@ export function PlanReview({
   skippedRows = [],
   gmailMissing = false,
   error,
+  refused = false,
   onApprove,
   onRun,
   onStartOver,
@@ -97,6 +130,8 @@ export function PlanReview({
   skippedRows?: RecipientRowIssue[];
   gmailMissing?: boolean;
   error?: string | null;
+  /** The server refused to run this plan, so sending is no longer offered. */
+  refused?: boolean;
   onApprove: () => void;
   onRun: () => void;
   onStartOver: () => void;
@@ -138,6 +173,12 @@ export function PlanReview({
       detail: "It can no longer be changed. Send it when you are ready.",
     };
   }
+  if (refused) {
+    stubText = {
+      title: "This plan cannot be sent from here.",
+      detail: "History shows what has already been run.",
+    };
+  }
   if (phase === "running") {
     stubText = {
       title: plan ? `Sending ${emails(plan.sendable)}` : "Running",
@@ -172,7 +213,9 @@ export function PlanReview({
             </p>
           )}
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            {approved ? (
+            {refused ? (
+              <Button href="/history">Open History</Button>
+            ) : approved ? (
               <Button key="run" onClick={run} loading={phase === "running"}>
                 {phase === "running" ? "Sending" : runLabel}
               </Button>
@@ -205,7 +248,14 @@ export function PlanReview({
               to send{plan.sendable !== count && `, out of ${people(count)} on the list`}
             </span>
           </DocketRow>
-          <DocketRow label="Subject">{plan.subject}</DocketRow>
+          <DocketRow label="Subject">
+            {plan.subject ?? "Different for each customer. See their message."}
+          </DocketRow>
+          {plan.checked && (
+            <DocketRow label="Checked on">
+              <CheckedOn {...plan.checked} />
+            </DocketRow>
+          )}
           <DocketRow label="Problems">
             {problemCount === 0 ? (
               <StatusLabel tone="success">None found</StatusLabel>

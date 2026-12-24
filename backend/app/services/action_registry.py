@@ -11,7 +11,7 @@ dependency would be circular.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -20,7 +20,7 @@ from app.models.enums import IntegrationProvider
 # Direct-JSON bulk sends (not routed through the CSV/XLSX ingestion endpoint)
 # are capped here — a business sending to more recipients should go through
 # file upload, which is where real-world list sizes belong.
-_MAX_BULK_RECIPIENTS = 500
+MAX_BULK_RECIPIENTS = 500
 
 
 class SendEmailParams(BaseModel):
@@ -52,7 +52,7 @@ class RecipientIn(BaseModel):
 
 
 class SendBulkEmailParams(BaseModel):
-    recipients: list[RecipientIn] = Field(min_length=1, max_length=_MAX_BULK_RECIPIENTS)
+    recipients: list[RecipientIn] = Field(min_length=1, max_length=MAX_BULK_RECIPIENTS)
     subject: str = Field(min_length=1, max_length=300)
     body: str = Field(min_length=1, max_length=10000)
 
@@ -71,11 +71,41 @@ class SendBulkEmailParams(BaseModel):
         return recipients
 
 
+class ReminderMessage(BaseModel):
+    """One finished email. The text is final: nothing is filled in at send time."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailStr
+    customer_name: str = Field(min_length=1, max_length=200)
+    subject: str = Field(min_length=1, max_length=300, pattern=r"^[^\r\n]*$")
+    body: str = Field(min_length=1, max_length=10000)
+
+
+class SendInvoiceRemindersParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # The day the overdue check used, and the timezone that decided that day.
+    checked_on: date
+    timezone: str = Field(min_length=1, max_length=100)
+    messages: list[ReminderMessage] = Field(min_length=1, max_length=MAX_BULK_RECIPIENTS)
+
+    @field_validator("messages")
+    @classmethod
+    def _one_message_per_address(cls, messages: list[ReminderMessage]) -> list[ReminderMessage]:
+        if len({message.email.lower() for message in messages}) != len(messages):
+            raise ValueError("Each email address can only get one reminder.")
+        return messages
+
+
 @dataclass(frozen=True)
 class ActionSpec:
     label: str
     provider: IntegrationProvider
     params_model: type[BaseModel]
+    # True when only the server may build the params, from data it has checked.
+    # The plan hash is also verified again before such a plan runs.
+    server_prepared: bool = False
 
 
 ACTION_REGISTRY: dict[str, ActionSpec] = {
@@ -88,6 +118,12 @@ ACTION_REGISTRY: dict[str, ActionSpec] = {
         "Send a bulk email",
         IntegrationProvider.GMAIL,
         SendBulkEmailParams,
+    ),
+    "send_invoice_reminders": ActionSpec(
+        "Send invoice reminders",
+        IntegrationProvider.GMAIL,
+        SendInvoiceRemindersParams,
+        server_prepared=True,
     ),
     "create_calendar_event": ActionSpec(
         "Create a calendar event",

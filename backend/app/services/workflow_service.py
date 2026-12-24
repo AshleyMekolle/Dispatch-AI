@@ -8,6 +8,8 @@ from datetime import UTC, datetime
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.logging import get_logger
+from app.integrations.action_executor import ActionExecutionResult
 from app.integrations.registry import get_action_executor
 from app.models.enums import (
     ExecutionStatus,
@@ -23,6 +25,8 @@ from app.repositories.organization_repository import MembershipRepository
 from app.repositories.workflow_event_repository import WorkflowEventRepository
 from app.repositories.workflow_repository import WorkflowRepository
 from app.services.action_registry import ACTION_REGISTRY
+
+logger = get_logger("dispatch.workflows")
 
 
 class UnknownActionTypeError(Exception):
@@ -40,6 +44,18 @@ class WorkflowNotFoundError(Exception):
 
 class WorkflowNotApprovedError(Exception):
     pass
+
+
+class WorkflowAlreadyRunError(Exception):
+    """The approved version has used its one run."""
+
+
+class PlanChangedError(Exception):
+    """The stored steps no longer match the hash taken when the plan was made."""
+
+
+def _hash_plan(plan: dict) -> str:
+    return hashlib.sha256(json.dumps(plan, sort_keys=True).encode("utf-8")).hexdigest()
 
 
 class WorkflowService:
@@ -60,10 +76,13 @@ class WorkflowService:
         *,
         action_type: str,
         raw_params: dict,
+        prepared_by_server: bool = False,
     ) -> tuple[Workflow, WorkflowVersion, list[WorkflowStep]]:
         spec = ACTION_REGISTRY.get(action_type)
 
-        if spec is None:
+        # Some plans may only be built by the server from checked data, so the
+        # general "create a workflow" request cannot be used to skip the checks.
+        if spec is None or (spec.server_prepared and not prepared_by_server):
             raise UnknownActionTypeError(action_type)
 
         try:
@@ -88,8 +107,6 @@ class WorkflowService:
             ]
         }
 
-        plan_hash = hashlib.sha256(json.dumps(plan, sort_keys=True).encode("utf-8")).hexdigest()
-
         workflow = await self._workflows.create_workflow(
             organization_id=organization_id,
             owner_user_id=user.id,
@@ -100,7 +117,7 @@ class WorkflowService:
             workflow_id=workflow.id,
             prompt=spec.label,
             plan=plan,
-            plan_hash=plan_hash,
+            plan_hash=_hash_plan(plan),
             steps=[
                 {
                     "action_type": action_type,
@@ -222,6 +239,12 @@ class WorkflowService:
         if version.status != WorkflowVersionStatus.APPROVED:
             raise WorkflowNotApprovedError(workflow_id)
 
+        self._check_plan_is_unchanged(version)
+
+        started_at = self._utc_now()
+        if not await self._workflows.claim_run(version.id, started_at=started_at):
+            raise WorkflowAlreadyRunError(workflow_id)
+
         execution = await self._executions.create_execution(
             organization_id=workflow.organization_id,
             workflow_id=workflow.id,
@@ -229,8 +252,6 @@ class WorkflowService:
             triggered_by_user_id=user.id,
             workflow_step_ids=[step.id for step in version.steps],
         )
-
-        started_at = self._utc_now()
 
         await self._events.record(
             organization_id=workflow.organization_id,
@@ -245,6 +266,10 @@ class WorkflowService:
             ExecutionStatus.RUNNING,
             started_at=started_at,
         )
+
+        # Save the claim and the run before anything is sent. Email cannot be
+        # rolled back, so a failure from here on must leave both in place.
+        await self._session.commit()
 
         succeeded_count = 0
         failed_count = 0
@@ -287,12 +312,25 @@ class WorkflowService:
                 }
                 error_message = None
             else:
-                outcome = await executor.execute(
-                    organization_id=workflow.organization_id,
-                    user_id=user.id,
-                    params=workflow_step.params,
-                    previous_result=exec_step.result,
-                )
+                try:
+                    outcome = await executor.execute(
+                        organization_id=workflow.organization_id,
+                        user_id=user.id,
+                        params=workflow_step.params,
+                        previous_result=exec_step.result,
+                    )
+                except Exception:
+                    # Executors handle the failures they expect. Anything else
+                    # is a bug, but the run still has to be recorded: some of
+                    # its emails may already be out.
+                    logger.exception("workflow.step_crashed", execution_id=str(execution.id))
+                    outcome = ActionExecutionResult(
+                        succeeded=False,
+                        result={},
+                        error_message=(
+                            "The run stopped unexpectedly. Some emails may already have been sent."
+                        ),
+                    )
                 step_succeeded = outcome.succeeded
                 result = outcome.result
                 error_message = outcome.error_message
@@ -356,6 +394,26 @@ class WorkflowService:
         assert refreshed is not None
 
         return refreshed, version.steps
+
+    @staticmethod
+    def _check_plan_is_unchanged(version: WorkflowVersion) -> None:
+        """Compare what is about to run with the hash taken at creation. Only for
+        plans that promise to send exactly the approved text.
+        """
+        if not any(ACTION_REGISTRY[step.action_type].server_prepared for step in version.steps):
+            return
+        stored = {
+            "steps": [
+                {
+                    "action_type": step.action_type,
+                    "provider": step.provider.value,
+                    "params": step.params,
+                }
+                for step in version.steps
+            ]
+        }
+        if _hash_plan(stored) != version.plan_hash:
+            raise PlanChangedError(version.id)
 
     async def _organization_id_for(
         self,

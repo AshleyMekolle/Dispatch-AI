@@ -1,6 +1,7 @@
 export type ActionType =
   | "send_email"
   | "send_bulk_email"
+  | "send_invoice_reminders"
   | "create_calendar_event"
   | "create_notion_page";
 
@@ -26,6 +27,9 @@ export type ActionConfig = {
    * old runs remain readable in History, but they are not offered anywhere.
    */
   live: boolean;
+  /** true when the public demo has a sample plan for this task. */
+  inDemo: boolean;
+  /** Empty for tasks with their own screens. */
   fields: FieldConfig[];
 };
 
@@ -36,6 +40,7 @@ export const ACTIONS: ActionConfig[] = [
     description: "Write one email and send it from your own Gmail account.",
     app: "Gmail",
     live: true,
+    inDemo: true,
     fields: [
       { name: "to", label: "To", kind: "email", placeholder: "someone@example.com" },
       { name: "subject", label: "Subject", kind: "text" },
@@ -48,6 +53,7 @@ export const ACTIONS: ActionConfig[] = [
     description: "Upload a spreadsheet and send each person their own email, with their details filled in.",
     app: "Gmail",
     live: true,
+    inDemo: true,
     fields: [
       { name: "recipients", label: "Recipient list", kind: "recipients" },
       { name: "subject", label: "Subject", kind: "text", placeholder: "Thank you, {{name}}" },
@@ -60,11 +66,21 @@ export const ACTIONS: ActionConfig[] = [
     ],
   },
   {
+    type: "send_invoice_reminders",
+    label: "Send invoice reminders",
+    description: "Upload your invoices and email the customers whose payment is overdue.",
+    app: "Gmail",
+    live: true,
+    inDemo: false,
+    fields: [],
+  },
+  {
     type: "create_calendar_event",
     label: "Create a calendar event",
     description: "Add an event to Google Calendar. The run is simulated.",
     app: "Google Calendar",
     live: false,
+    inDemo: false,
     fields: [
       { name: "title", label: "Title", kind: "text" },
       { name: "start_time", label: "Date & time", kind: "datetime-local" },
@@ -76,6 +92,7 @@ export const ACTIONS: ActionConfig[] = [
     description: "Add a new page to Notion. The run is simulated.",
     app: "Notion",
     live: false,
+    inDemo: false,
     fields: [
       { name: "title", label: "Title", kind: "text" },
       { name: "content", label: "Content", kind: "textarea" },
@@ -85,6 +102,13 @@ export const ACTIONS: ActionConfig[] = [
 
 /** The tasks people can start. Simulated tasks are left out. */
 export const PICKABLE_ACTIONS = ACTIONS.filter((a) => a.live);
+
+/** The tasks the public demo offers. */
+export const DEMO_ACTIONS = PICKABLE_ACTIONS.filter((a) => a.inDemo);
+
+export function isInDemo(type: string | null | undefined): type is ActionType {
+  return DEMO_ACTIONS.some((a) => a.type === type);
+}
 
 export function isPickable(type: string | null | undefined): type is ActionType {
   return PICKABLE_ACTIONS.some((a) => a.type === type);

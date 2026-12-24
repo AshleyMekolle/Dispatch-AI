@@ -13,11 +13,16 @@ from collections.abc import Callable
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.integrations.action_executor import ActionExecutor
-from app.integrations.gmail.executor import GmailSendBulkEmailExecutor, GmailSendEmailExecutor
+from app.integrations.gmail.executor import (
+    GmailSendBulkEmailExecutor,
+    GmailSendEmailExecutor,
+    GmailSendInvoiceRemindersExecutor,
+)
 
 _EXECUTOR_FACTORIES: dict[str, Callable[[AsyncSession], ActionExecutor]] = {
     "send_email": GmailSendEmailExecutor,
     "send_bulk_email": GmailSendBulkEmailExecutor,
+    "send_invoice_reminders": GmailSendInvoiceRemindersExecutor,
 }
 
 

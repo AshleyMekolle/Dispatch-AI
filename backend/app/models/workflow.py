@@ -52,10 +52,11 @@ class Workflow(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 class WorkflowVersion(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     """An immutable snapshot of a workflow's plan.
 
-    No ``updated_at``: rows are never updated after creation. Approving a
-    version sets ``status``/``approved_at`` exactly once, through the
-    repository's single write path — there is no update method for editing an
-    already-approved version's plan.
+    No ``updated_at``: the plan is never updated after creation. Approving a
+    version sets ``status``/``approved_at`` exactly once, and running it sets
+    ``run_started_at`` exactly once, each through the repository's single write
+    path — there is no update method for editing an already-approved version's
+    plan.
     """
 
     __tablename__ = "workflow_versions"
@@ -78,6 +79,9 @@ class WorkflowVersion(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     approved_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )
+    # Set once, before anything is sent. A version with a value here has been
+    # run, or was being run when the server stopped, and must not run again.
+    run_started_at: Mapped[datetime | None]
 
     workflow: Mapped[Workflow] = relationship(back_populates="versions", foreign_keys=[workflow_id])
     steps: Mapped[list[WorkflowStep]] = relationship(

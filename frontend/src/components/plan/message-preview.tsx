@@ -1,5 +1,6 @@
+import type { ReactNode } from "react";
 import { fillTemplate, type Segment } from "@/lib/template";
-import type { EmailPlan, Recipient } from "@/lib/plan";
+import type { EmailPlan, Recipient, RecipientCheck } from "@/lib/plan";
 
 function Filled({ segments }: { segments: Segment[] }) {
   return segments.map((segment, i) => {
@@ -22,29 +23,47 @@ function Filled({ segments }: { segments: Segment[] }) {
   });
 }
 
+/** One email, laid out as plain text. */
+export function MessageText({
+  to,
+  subject,
+  body,
+  note,
+}: {
+  to: string;
+  subject: ReactNode;
+  body: ReactNode;
+  note?: string;
+}) {
+  return (
+    <div className="min-w-0 rounded-base border border-line bg-paper px-4 py-3 break-words">
+      <p className="text-detail text-muted">
+        To <span className="text-ink">{to}</span>
+      </p>
+      <p className="mt-1 font-medium text-ink">{subject}</p>
+      <p className="mt-3 border-t border-line pt-3 whitespace-pre-wrap text-ink">{body}</p>
+      {note && <p className="mt-3 text-detail text-muted">{note}</p>}
+    </div>
+  );
+}
+
 /** The message one person will get, with their details filled in. */
 export function MessagePreview({
   plan,
   recipient,
 }: {
   plan: Pick<EmailPlan, "personalized" | "subject" | "body">;
-  recipient: Recipient;
+  recipient: Recipient & Pick<RecipientCheck, "message">;
 }) {
   const render = (text: string) =>
     plan.personalized ? <Filled segments={fillTemplate(text, recipient.values)} /> : text;
 
   return (
-    <div className="min-w-0 rounded-base border border-line bg-paper px-4 py-3 break-words">
-      <p className="text-detail text-muted">
-        To <span className="text-ink">{recipient.email}</span>
-      </p>
-      <p className="mt-1 font-medium text-ink">{render(plan.subject)}</p>
-      <p className="mt-3 border-t border-line pt-3 whitespace-pre-wrap text-ink">
-        {render(plan.body)}
-      </p>
-      {plan.personalized && (
-        <p className="mt-3 text-detail text-muted">Underlined words come from your list.</p>
-      )}
-    </div>
+    <MessageText
+      to={recipient.email}
+      subject={render(recipient.message?.subject ?? plan.subject ?? "")}
+      body={render(recipient.message?.body ?? plan.body)}
+      note={plan.personalized ? "Underlined words come from your list." : undefined}
+    />
   );
 }

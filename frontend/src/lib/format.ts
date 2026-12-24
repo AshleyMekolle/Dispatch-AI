@@ -27,3 +27,23 @@ export const RUN_STATUS: Record<ExecutionStatus, { label: string; tone: StatusTo
   PENDING: { label: "Waiting", tone: "waiting" },
   CANCELLED: { label: "Cancelled", tone: "off" },
 };
+
+/** A calendar date such as "2026-03-01" in words, without shifting timezones. */
+export function formatDay(isoDate: string): string {
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** Today's date as "2026-03-01" in a named timezone. */
+export function isoDayIn(timezone: string): string {
+  return new Date().toLocaleDateString("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: timezone,
+  });
+}

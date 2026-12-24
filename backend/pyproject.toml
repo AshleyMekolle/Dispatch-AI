@@ -20,6 +20,8 @@ dependencies = [
     "httpx>=0.27",
     "openpyxl>=3.1",
     "python-multipart>=0.0.17",
+    # Timezone names for zoneinfo: Windows and some slim images ship none.
+    "tzdata>=2025.2",
 ]
 
 [dependency-groups]

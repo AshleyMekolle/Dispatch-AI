@@ -13,7 +13,14 @@ from email.mime.text import MIMEText
 
 import httpx
 
-from app.integrations.gmail.errors import GmailAPIError, GmailAuthError, GmailRateLimitError
+from app.integrations.gmail.errors import (
+    GmailAPIError,
+    GmailAuthError,
+    GmailInvalidMessageError,
+    GmailRateLimitError,
+    GmailUnconfirmedError,
+    GmailUnreachableError,
+)
 
 _SEND_ENDPOINT = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
 
@@ -28,16 +35,24 @@ class GmailClient:
         self, *, access_token: str, to: str, subject: str, body: str
     ) -> GmailSendResult:
         raw = _build_raw_message(to=to, subject=subject, body=body)
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            response = await client.post(
-                _SEND_ENDPOINT,
-                headers={"Authorization": f"Bearer {access_token}"},
-                json={"raw": raw},
-            )
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                response = await client.post(
+                    _SEND_ENDPOINT,
+                    headers={"Authorization": f"Bearer {access_token}"},
+                    json={"raw": raw},
+                )
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as exc:
+            raise GmailUnreachableError("Gmail could not be reached") from exc
+        except httpx.HTTPError as exc:
+            raise GmailUnconfirmedError("Gmail did not confirm this email") from exc
         return _parse_send_response(response)
 
 
 def _build_raw_message(*, to: str, subject: str, body: str) -> str:
+    # A line break in a header value could add headers of its own, such as Bcc.
+    if any(char in value for value in (to, subject) for char in "\r\n"):
+        raise GmailInvalidMessageError("The address or subject contains a line break")
     message = MIMEText(body, "plain", "utf-8")
     message["To"] = to
     message["Subject"] = subject
@@ -46,9 +61,13 @@ def _build_raw_message(*, to: str, subject: str, body: str) -> str:
 
 def _parse_send_response(response: httpx.Response) -> GmailSendResult:
     if response.status_code == 200:
-        message_id = response.json().get("id")
+        # A 200 means Gmail took the email, even if the answer is unreadable.
+        try:
+            message_id = response.json().get("id")
+        except (ValueError, AttributeError):
+            message_id = None
         if not message_id:
-            raise GmailAPIError("Gmail API response had no message id", status_code=200)
+            raise GmailUnconfirmedError("Gmail did not confirm this email")
         return GmailSendResult(message_id=message_id)
 
     if response.status_code in (401, 403):

@@ -6,6 +6,7 @@ import { Button, PageHeader } from "@/components/ui";
 import { PlanReview } from "@/components/plan/plan-review";
 import { RunResults } from "@/components/plan/run-results";
 import {
+  ApiError,
   approveWorkflow,
   createWorkflow,
   executeWorkflow,
@@ -14,6 +15,7 @@ import {
   type RecipientRowIssue,
   type Workflow,
 } from "@/lib/api";
+import { InvoiceFlow } from "./invoices/invoice-flow";
 import { ActionForm } from "./workspace/action-form";
 import { ActionPicker } from "./workspace/action-picker";
 import { actionFor, isPickable, type ActionType } from "./workspace/action-registry";
@@ -32,6 +34,7 @@ export function Workspace() {
   const [gmailMissing, setGmailMissing] = useState(false);
   const [approving, setApproving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refused, setRefused] = useState(false);
   const runningRef = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -66,6 +69,7 @@ export function Workspace() {
     setSkippedRows([]);
     setExecution(null);
     setError(null);
+    setRefused(false);
   }
 
   async function handleSubmit(params: Record<string, unknown>, skipped: RecipientRowIssue[]) {
@@ -98,10 +102,15 @@ export function Workspace() {
     try {
       setExecution(await executeWorkflow(workflow.id));
       setPhase("done");
-    } catch {
-      // The request can fail after the server has already started sending.
+    } catch (err) {
+      // A 4xx answer means nothing was sent by this request. Any other failure
+      // can happen after the server has already started sending.
+      const answered = err instanceof ApiError && err.status < 500;
+      setRefused(answered && err.status === 409);
       setError(
-        "Dispatch could not confirm what happened, and some emails may already have been sent. Check your Gmail Sent folder and History before you send again.",
+        answered
+          ? err.message
+          : "Dispatch could not confirm what happened, and some emails may already have been sent. Check your Gmail Sent folder and History. A plan that has started cannot be sent twice.",
       );
       setPhase("approved");
     } finally {
@@ -135,7 +144,11 @@ export function Workspace() {
         <PageHeader
           headingRef={headingRef}
           title="Review your plan"
-          subtitle="Check who gets an email and what it says."
+          subtitle={
+            workflow.steps[0].action_type === "send_invoice_reminders"
+              ? "Step 5 of 5. Check who gets a reminder, approve the plan, then send it."
+              : "Check who gets an email and what it says."
+          }
         />
         <PlanReview
           workflow={workflow}
@@ -144,11 +157,25 @@ export function Workspace() {
           skippedRows={skippedRows}
           gmailMissing={gmailMissing}
           error={error}
+          refused={refused}
           onApprove={handleApprove}
           onRun={handleRun}
           onStartOver={reset}
         />
       </div>
+    );
+  }
+
+  if (phase === "form" && actionType === "send_invoice_reminders") {
+    return (
+      <InvoiceFlow
+        headingRef={headingRef}
+        onBack={reset}
+        onCreated={(created) => {
+          setWorkflow(created);
+          setPhase("review");
+        }}
+      />
     );
   }
 
