@@ -1,8 +1,8 @@
 export const SITE = {
   name: "Dispatch",
-  headline: "Automate repetitive business work using plain English.",
+  headline: "You approve it. Then it sends.",
   description:
-    "Dispatch is a portfolio project by Mekolle Ashley: approve-before-run automations for small businesses, with real Gmail sending and a no-account demo.",
+    "Dispatch lets small business owners see every recipient and every message before a single email leaves their Gmail account. A portfolio project by Mekolle Ashley.",
   author: {
     name: "Mekolle Ashley",
     role: "Junior Software Engineer",

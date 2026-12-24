@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Bricolage_Grotesque, IBM_Plex_Sans } from "next/font/google";
 import { SITE } from "@/lib/site";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
+  weight: "700",
+});
+
+const plex = IBM_Plex_Sans({
+  variable: "--font-plex",
+  subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 const siteUrl =
@@ -14,37 +21,26 @@ const siteUrl =
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : "http://localhost:3000");
 
+const title = `${SITE.name} | ${SITE.headline}`;
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: {
-    default: "Dispatch | Automate repetitive business work using plain English",
-    template: "%s | Dispatch",
-  },
+  title: { default: title, template: "%s | Dispatch" },
   description: SITE.description,
   authors: [{ name: SITE.author.name, url: SITE.author.portfolio }],
   openGraph: {
     type: "website",
-    siteName: "Dispatch",
-    title: "Dispatch | Automate repetitive business work using plain English",
+    siteName: SITE.name,
+    title,
     description: SITE.description,
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "Dispatch | Automate repetitive business work using plain English",
-    description: SITE.description,
-  },
+  twitter: { card: "summary_large_image", title, description: SITE.description },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className={`${inter.variable} font-sans antialiased`}>
-        {children}
-      </body>
+    <html lang="en" className={`${bricolage.variable} ${plex.variable}`}>
+      <body className="font-sans antialiased">{children}</body>
     </html>
   );
 }
